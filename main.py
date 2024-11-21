@@ -56,6 +56,9 @@ def login_defs_edit():
 def sshd_config_edit():
     edit_policy('Texts/sshd_config', '/etc/ssh/sshd_config')
     log("SSHD Config Updated")
+def common_password_edit():
+    edit_policy('Texts/common-password', '/etc/pam.d/common-password')
+    log("Common Password Updated")
 def auth_usr_passwd_edit():
     for person in read('/etc/passwd'):
         userid = pwd.getpwnam(person).pw_uid
@@ -100,3 +103,5 @@ def admin_usr_check():
             os.system("deluser", person, "adm")
             log("Fake Admins", person, "Removed")
     log("All Fakes Admins Removed")
+def usr_passwd_update():
+    pass
