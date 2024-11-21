@@ -1,7 +1,9 @@
 import os
 import pwd
 
-os.system("Maded by shimobri and his CyberPat team")
+os.system("""
+Maded by shimobri and his NJROTC Cyber Patriot XVII team, 17-1844 
+""")
 
 class bordercolors:
     HEADER = '\033[95m'
