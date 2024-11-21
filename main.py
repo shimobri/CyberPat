@@ -107,4 +107,7 @@ def admin_usr_check():
             log("Fake Admins", person, "Removed")
     log("All Fakes Admins Removed")
 def usr_passwd_update():
-    pass
+    for person in read("/etc/passwd"):
+        os.system("sudo passwd", person)
+        os.system("q1w2e3r4t5Q!W@E#R$T%")
+        log(person, "Password Changed to q1w2e3r4t5Q!W@E#R$T%")
