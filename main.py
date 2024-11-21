@@ -91,3 +91,10 @@ def admin_usr_check():
         usr_inp = input("Enter the admin (one at a time), type 0 when finish.")
     files = open('/etc/group')
     content = files.readline()
+    usr_adm = content[4]
+    usr_adm = usr_adm.split(", ")
+    for person in usr_adm:
+        if usr_adm[person] not in admins:
+            os.system("deluser", person, "adm")
+            log("Fake Admins", person, "Removed")
+    log("All Fakes Admins Removed")
