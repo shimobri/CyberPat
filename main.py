@@ -40,6 +40,13 @@ def read(filename):
         data.sort()
 
 
+def uncompleted():
+    log("""
+Here is the following list of what is uncapable by this programs, please do it by hand.
+        1. Apache server setup (if readme required)
+        2. Fix the penlity (if there is any, just undo what this bot did)
+        3. Seeking backdoors, just use "ps aux" or following command
+""")
 def updates():
     sudoer_passwd = input("Enter sudoer password.")
     os.system('sudo apt-get update')
@@ -62,6 +69,14 @@ def common_password_edit():
 def passwd_quality_check():
     os.system("sudo apt-get install libpam-pwquality")
     log("Libpam Passwdquality Installed, please change the config by hand")
+def DMs_edit():
+    usr_choice = input("Which DMs did readme request, LightDM or GDM").lower()
+    if usr_choice == "lightdm":
+        pass #Can not find the templates, will work on it when able to get the templates
+    elif usr_choice == "gdm":
+        pass
+    else:
+        log("What is wrong with you...Enter something that is requested")
 def auth_usr_passwd_edit():
     for person in read('/etc/passwd'):
         userid = pwd.getpwnam(person).pw_uid
@@ -111,4 +126,3 @@ def usr_passwd_update():
         os.system("sudo passwd", person)
         os.system("q1w2e3r4t5Q!W@E#R$T%")
         log(person, "Password Changed to q1w2e3r4t5Q!W@E#R$T%")
-# To be continue
