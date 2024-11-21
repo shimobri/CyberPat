@@ -1,0 +1,96 @@
+import os
+import sys
+import time
+import pwd
+import subprocess
+from os.path import exists
+
+
+class bordercolors:
+    HEADER = '\033[95m'
+    OKBLUE = '\033[94m'
+    OKCYAN = '\033[96m'
+    OKGREEN = '\033[92m'
+    WARNING = '\033[93m'
+    FAIL = '\033[91m'
+    ENDC = '\033[0m'
+    BOLD = '\033[1m'
+    UNDERLINE = '\033[4m'
+
+
+def log(msg):
+    print(bordercolors.OKCYAN + msg + bordercolors.ENDC + '\n')
+def warn(msg):
+    print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
+def edit_policy(preset, conf):
+    with open(conf, 'r') as configfile, open('./backups/' + preset, 'w') as bak:
+        for line in configfile:
+            bak.write(line)
+        configfile.close()
+        bak.close()
+    with open('./preset_files/' + preset, 'r') as presetfile, open(conf, 'w') as configfile:
+        for line in presetfile:
+            configfile.write(line)
+        presetfile.close()
+        configfile.close() 
+def read(filename):
+    data = []
+    with open(filename, "r") as f:
+        for line in f.readlines():
+            data.append(line.split(":")[0])
+        data.sort()
+
+
+def updates():
+    sudoer_passwd = input("Enter sudoer password.")
+    os.system('sudo apt-get update')
+    os.system(sudoer_passwd)
+    os.system('sudo apt-get upgrade')
+    os.system('sudo apt-get dist-upgrade')
+    log('Update Completed')
+def firewalls():
+    os.system("sudo ufw enable")
+    log("Firewall Enabled.")
+def login_defs_edit():
+    edit_policy('Texts/login.defs', '/etc/login.defs')
+    log("Login.defs Update Completed.")
+def sshd_config_edit():
+    edit_policy('Texts/sshd_config', '/etc/ssh/sshd_config')
+    log("SSHD Config Updated")
+def auth_usr_passwd_edit():
+    for person in read('/etc/passwd'):
+        userid = pwd.getpwnam(person).pw_uid
+        if userid >= 1000:
+            os.system('sudo passwd', person)
+    log("All Auth. User Password Changes to 1q2w3e4r5t!Q@W#E$R%T")
+def auth_usr_check():
+    users = []
+    usr_inp = input("Enter the users (one at a time), type 0 when finish.")
+    while usr_inp != 0:
+        users.append(usr_inp)
+        usr_inp = input("Enter the users (one at a time), type 0 when finish.")
+    for person in read("/etc/passwd"):
+        userid = pwd.getpwnam(person).pw_uid
+        if userid >= 1000 and person not in users:
+            # User exists when they are not supposed to. Remove them.
+            os.system("sudo deluser -rf " + person)
+            log("Removed user: " + person) 
+def root_usr_check():
+    for person in read("/etc/passwd"):
+        userid = pwd.getpwnam(person).pw_uid
+        if userid == 0 and person != "root":
+            process = os.system("ps -u", person)
+            content = process.readline()
+            process_id = content[2]
+            process_id = process_id[0:5].replace(" ", "")
+            os.system("kill -9", [process_id])
+            os.system("sudo deluser", person)
+            log("Removed Un-auth Root User", person)
+def admin_usr_check():
+    admins = []
+    usr_inp = input("Enter the admin (one at a time), type 0 when finish.")
+    while usr_inp != 0:
+        admins.append(usr_inp)
+        usr_inp = input("Enter the admin (one at a time), type 0 when finish.")
+    files = open('/etc/group')
+    content = files.readline()
