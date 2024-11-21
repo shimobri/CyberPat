@@ -5,6 +5,7 @@ import pwd
 import subprocess
 from os.path import exists
 
+os.system("Maded by shimobri and his CyberPat team")
 
 class bordercolors:
     HEADER = '\033[95m'
