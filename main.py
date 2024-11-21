@@ -59,6 +59,8 @@ def sshd_config_edit():
 def common_password_edit():
     edit_policy('Texts/common-password', '/etc/pam.d/common-password')
     log("Common Password Updated")
+def passwd_quality_check():
+    pass #computer out of battery
 def auth_usr_passwd_edit():
     for person in read('/etc/passwd'):
         userid = pwd.getpwnam(person).pw_uid
