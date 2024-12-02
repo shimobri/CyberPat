@@ -66,6 +66,9 @@ def sshd_config_edit():
 def common_password_edit():
     edit_policy('Texts/common-password', '/etc/pam.d/common-password')
     log("Common Password Updated")
+def common_auth_edit():
+    edit_policy('Texts/common-auth', '/etc/pam.d/common-auth')
+    log("Common Auth Updated")
 def passwd_quality_check():
     os.system("sudo apt-get install libpam-pwquality")
     log("Libpam Passwdquality Installed, please change the config by hand")
