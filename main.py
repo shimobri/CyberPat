@@ -48,6 +48,13 @@ def updates():
     os.system('sudo apt-get upgrade')
     os.system('sudo apt-get dist-upgrade')
     log('Update Completed')
+def network():
+    files = open("/etc/resolv.conf")
+    files.write("""
+    nameserver 1.1.1.1
+    nameserver 1.0.0.1
+    """)
+    log("Network server setted")
 def firewalls():
     os.system("sudo ufw enable")
     log("Firewall Enabled.")
@@ -115,3 +122,18 @@ def usr_passwd_update():
         os.system("sudo passwd", person)
         os.system("q1w2e3r4t5Q!W@E#R$T%")
         log(person, "Password Changed to q1w2e3r4t5Q!W@E#R$T%")
+
+
+updates()
+network()
+firewalls()
+login_defs_edit()
+sshd_config_edit()
+common_password_edit()
+common_auth_edit()
+passwd_quality_check()
+auth_usr_passwd_edit()
+auth_usr_check()
+root_usr_check()
+admin_usr_check()
+usr_passwd_update()
