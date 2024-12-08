@@ -22,15 +22,13 @@ def log(msg):
 def warn(msg):
     print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
 def edit_policy(preset, conf):
-    with open(conf, 'r') as configfile, open('./backups/' + preset, 'w') as bak:
+    with open(conf, 'r') as configfile:
         for line in configfile:
-            bak.write(line)
+            preset.write(line)
         configfile.close()
-        bak.close()
-    with open('./preset_files/' + preset, 'r') as presetfile, open(conf, 'w') as configfile:
-        for line in presetfile:
+    with open(conf, 'w') as configfile:
+        for line in preset:
             configfile.write(line)
-        presetfile.close()
         configfile.close() 
 def read(filename):
     data = []
