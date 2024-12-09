@@ -17,6 +17,19 @@ class bordercolors:
     UNDERLINE = '\033[4m'
 
 
+Text_common_auth = """
+
+"""
+Text_common_password = """
+
+"""
+Text_login_defs = """
+
+"""
+Text_sshd_config = """
+
+"""
+
 def log(msg):
     print(bordercolors.OKCYAN + msg + bordercolors.ENDC + '\n')
 def warn(msg):
@@ -57,16 +70,16 @@ def firewalls():
     os.system("sudo ufw enable")
     log("Firewall Enabled.")
 def login_defs_edit():
-    edit_policy('Texts/login.defs', '/etc/login.defs')
+    edit_policy('Texts_login_defs', '/etc/login.defs')
     log("Login.defs Update Completed.")
 def sshd_config_edit():
-    edit_policy('Texts/sshd_config', '/etc/ssh/sshd_config')
+    edit_policy('Texts_sshd_config', '/etc/ssh/sshd_config')
     log("SSHD Config Updated")
 def common_password_edit():
-    edit_policy('Texts/common-password', '/etc/pam.d/common-password')
+    edit_policy('Texts_common_password', '/etc/pam.d/common-password')
     log("Common Password Updated")
 def common_auth_edit():
-    edit_policy('Texts/common-auth', '/etc/pam.d/common-auth')
+    edit_policy('Texts_common_auth', '/etc/pam.d/common-auth')
     log("Common Auth Updated")
 def passwd_quality_check():
     os.system("sudo apt-get install libpam-pwquality")
