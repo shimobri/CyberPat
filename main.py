@@ -635,6 +635,11 @@ def usr_passwd_update():
         os.system("sudo passwd", person)
         os.system("q1w2e3r4t5Q!W@E#R$T%")
         log(person, "Password Changed to q1w2e3r4t5Q!W@E#R$T%")
+def malware_removes(malware):
+    for i in malware:
+        os.system("sudo apt-get purge --autoremove", malware[i])
+        log("Malware/Application", malware[i], "removed")
+    log("All malware/application on the list completed")
 
 
 updates()
