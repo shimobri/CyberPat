@@ -557,9 +557,7 @@ def read(filename):
 
 
 def updates():
-    sudoer_passwd = input("Enter sudoer password.")
     os.system('sudo apt-get update')
-    os.system(sudoer_passwd)
     os.system('sudo apt-get upgrade')
     os.system('sudo apt-get dist-upgrade')
     log('Update Completed')
