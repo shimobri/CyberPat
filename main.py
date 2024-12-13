@@ -561,13 +561,13 @@ def updates():
     os.system('sudo apt-get upgrade')
     os.system('sudo apt-get dist-upgrade')
     log('Update Completed')
-def network():
-    files = open("/etc/resolv.conf")
-    files.write("""
-    nameserver 1.1.1.1
-    nameserver 1.0.0.1
-    """)
-    log("Network server setted")
+# def network():
+#     files = open("/etc/resolv.conf")
+#     files.write("""
+#     nameserver 1.1.1.1
+#     nameserver 1.0.0.1
+#     """)
+#     log("Network server setted")
 def firewalls():
     os.system("sudo ufw enable")
     log("Firewall Enabled.")
