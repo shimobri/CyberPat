@@ -1,7 +1,7 @@
 import os
 import pwd
 
-os.system("""
+subprocess.call("""
 Maded by shimobri and his NJROTC Cyber Patriot XVII team, 17-1844 
 """)
 
@@ -542,8 +542,8 @@ def edit_policy(preset, conf):
     conf_preset = conf + ' r'
     conf_backup = conf + ' w'
     for line in preset:
-        conf_preset.writelines(line)
-        conf_backup.writelines(line)
+        conf_preset.write(line)
+        conf_backup.write(line)
 def read(filename):
     data = []
     with open(filename, "r") as f:
@@ -554,9 +554,9 @@ def read(filename):
 
 
 def updates():
-    os.system('sudo apt-get update')
-    os.system('sudo apt-get upgrade')
-    os.system('sudo apt-get dist-upgrade')
+    subprocess.call('sudo apt-get update')
+    subprocess.call('sudo apt-get upgrade')
+    subprocess.call('sudo apt-get dist-upgrade')
     log('Update Completed')
 # def network():
 #     files = open("/etc/resolv.conf")
@@ -566,7 +566,7 @@ def updates():
 #     """)
 #     log("Network server setted")
 def firewalls():
-    os.system("sudo ufw enable")
+    subprocess.call("sudo ufw enable")
     log("Firewall Enabled.")
 def login_defs_edit():
     edit_policy('Texts_login_defs', '/etc/login.defs')
@@ -581,13 +581,13 @@ def common_auth_edit():
     edit_policy('Texts_common_auth', '/etc/pam.d/common-auth')
     log("Common Auth Updated")
 def passwd_quality_check():
-    os.system("sudo apt-get install libpam-pwquality")
+    subprocess.call("sudo apt-get install libpam-pwquality")
     log("Libpam Passwdquality Installed")
 def auth_usr_passwd_edit():
     for person in read('/etc/passwd'):
         userid = pwd.getpwnam(person).pw_uid
         if userid >= 1000:
-            os.system('sudo passwd', person)
+            subprocess.call('sudo passwd', person)
     log("All Auth. User Password Changes to 1q2w3e4r5t!Q@W#E$R%T")
 def auth_usr_check():
     users = []
@@ -599,18 +599,18 @@ def auth_usr_check():
         userid = pwd.getpwnam(person).pw_uid
         if userid >= 1000 and person not in users:
             # User exists when they are not supposed to. Remove them.
-            os.system("sudo deluser -rf " + person)
+            subprocess.call("sudo deluser -rf " + person)
             log("Removed user: " + person) 
 def root_usr_check():
     for person in read("/etc/passwd"):
         userid = pwd.getpwnam(person).pw_uid
         if userid == 0 and person != "root":
-            process = os.system("ps -u", person)
+            process = subprocess.call("ps -u", person)
             content = process.readline()
             process_id = content[2]
             process_id = process_id[0:5].replace(" ", "")
-            os.system("kill -9", [process_id])
-            os.system("sudo deluser", person)
+            subprocess.call("kill -9", [process_id])
+            subprocess.call("sudo deluser", person)
             log("Removed Un-auth Root User", person)
 def admin_usr_check():
     admins = []
@@ -624,17 +624,17 @@ def admin_usr_check():
     usr_adm = usr_adm.split(", ")
     for person in usr_adm:
         if usr_adm[person] not in admins:
-            os.system("deluser", person, "adm")
+            subprocess.call("deluser", person, "adm")
             log("Fake Admins", person, "Removed")
     log("All Fakes Admins Removed")
 def usr_passwd_update():
     for person in read("/etc/passwd"):
-        os.system("sudo passwd", person)
-        os.system("q1w2e3r4t5Q!W@E#R$T%")
+        subprocess.call("sudo passwd", person)
+        subprocess.call("q1w2e3r4t5Q!W@E#R$T%")
         log(person, "Password Changed to q1w2e3r4t5Q!W@E#R$T%")
 def malware_removes(malware):
     for i in malware:
-        os.system("sudo apt-get purge --autoremove", malware[i])
+        subprocess.call("sudo apt-get purge --autoremove", malware[i])
         log("Malware/Application", malware[i], "removed")
     log("All malware/application on the list completed")
 
