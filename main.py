@@ -1,5 +1,6 @@
 import os
 import pwd
+from io import StringIO
 
 os.system("""
 Maded by shimobri and his NJROTC Cyber Patriot XVII team, 17-1844 
@@ -50,12 +51,13 @@ def warn(msg):
     print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
 def edit_policy(conf, replacing, replaced):
 #conf being abs path and preset being text var
-    with open(conf,'w') as f:
-        files = f.read()
+    with open(conf,'w') as files:
+        files = files.read()
         files.replace(replacing, replaced)
         if conf == "/etc/pam.d/common-auth":
             files = files + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
-    pass
+        files = StringIO(files)
+        files.close()
 def read(filename):
     data = []
     with open(filename, "r") as f:
