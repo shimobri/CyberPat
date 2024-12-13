@@ -50,7 +50,7 @@ def warn(msg):
     print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
 def edit_policy(conf, replacing, replaced):
 #conf being abs path and preset being text var
-    with open(conf) as f:
+    with open(conf,'w') as f:
         files = f.read()
         files.replace(replacing, replaced)
         if conf == "/etc/pam.d/common-auth":
