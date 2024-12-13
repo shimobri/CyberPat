@@ -51,7 +51,7 @@ def warn(msg):
 def edit_policy(conf, replacing, replaced):
 #conf being abs path and preset being text var
     with open(conf,'w') as config:
-        with open(conf, 'r') as files:
+        with open(conf, 'w+') as files:
             files = files.read()
             files.replace(replacing, replaced)
             if conf == "/etc/pam.d/common-auth":
