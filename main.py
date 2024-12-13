@@ -111,7 +111,7 @@ def malware_removes(malware):
         os.system(f"sudo apt-get purge --autoremove {malware[i]}")
         log(f"Malware/Application {malware[i]} removed")
     log("All malware/application on the list completed")
-
+    warn("dpkg check the following 'crack', '.apkg'\n")
 
 
 
