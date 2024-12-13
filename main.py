@@ -101,12 +101,6 @@ def common_auth_edit():
 def passwd_quality_check():
     os.system("sudo apt-get install libpam-pwquality")
     log("Libpam Passwdquality Installed")
-def usr_passwd_update():
-    with open("/etc/passwd") as etcpasswd:
-        for person in read(etcpasswd):
-            os.system(f"sudo passwd {person}")
-            os.system("q1w2e3r4t5Q!W@E#R$T%")
-            log(f"{Person} Password Changed to q1w2e3r4t5Q!W@E#R$T%")
 def malware_removes(malware):
     for i in range(len(malware)):
         os.system(f"sudo apt-get purge --autoremove {malware[i]}")
@@ -123,4 +117,3 @@ common_password_edit()
 common_auth_edit()
 passwd_quality_check()
 malware_removes(Malware_list)
-usr_passwd_update()
