@@ -51,10 +51,11 @@ def warn(msg):
 def edit_policy(conf, replacing, replaced):
 #conf being abs path and preset being text var
     with open(conf) as f:
-        f = f.read()
+        files = f.read()
         f.replace(replacing, replaced)
         if conf == "/etc/pam.d/common-auth":
-            f = f + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
+            files = files + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
+        f = f.append(files)
         f.close()
 def read(filename):
     data = []
