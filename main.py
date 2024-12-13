@@ -643,7 +643,7 @@ def malware_removes(malware):
 
 
 updates()
-network()
+#network()
 firewalls()
 login_defs_edit()
 sshd_config_edit()
