@@ -541,12 +541,9 @@ def warn(msg):
 def edit_policy(preset, conf):
     conf_preset = conf + ' r'
     conf_backup = conf + ' w'
-    os.system(f"sudo nano {conf_preset}")
     for line in preset:
-        conf.writelines(line)
-    os.system(f"sudo nano {conf_backup}")
-    for line in preset:
-        conf.writelines(line)
+        conf_preset.writelines(line)
+        conf_backup.writelines(line)
 def read(filename):
     data = []
     with open(filename, "r") as f:
