@@ -55,6 +55,7 @@ def edit_policy(conf, replacing, replaced):
         f.replace(replacing, replaced)
         if conf == "/etc/pam.d/common-auth":
             f = f + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
+        f.close()
 def read(filename):
     data = []
     with open(filename, "r") as f:
