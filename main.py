@@ -72,13 +72,14 @@ def updates():
     os.system('sudo apt-get upgrade')
     os.system('sudo apt-get dist-upgrade')
     log('Update Completed')
-# def network():
-#     files = open("/etc/resolv.conf")
-#     files.write("""
-#     nameserver 1.1.1.1
-#     nameserver 1.0.0.1
-#     """)
-#     log("Network server setted")
+ def network():
+     files = open("/etc/resolv.conf", 'w+')
+     files.write("""
+     nameserver 1.1.1.1
+     nameserver 1.0.0.1
+     """)
+     files.close()
+     log("Network server setted")
 def firewalls():
     os.system("sudo ufw enable")
     log("Firewall Enabled.")
@@ -117,7 +118,7 @@ def malware_removes(malware):
 text("Maded by shimobri and his NJROTC Cyber Patriot XVII team, 17-1844")
 input("Please run the script in root")
 updates()
-#network()
+network()
 firewalls()
 login_defs_edit()
 sshd_config_edit()
