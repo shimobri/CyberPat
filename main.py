@@ -539,10 +539,12 @@ def log(msg):
 def warn(msg):
     print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
 def edit_policy(preset, conf):
-    os.system("sudo nano", conf, 'r')
+    conf_preset = conf + ' r'
+    conf_backup = conf + ' w'
+    os.system(f"sudo nano {conf_preset}")
     for line in preset:
         conf.write(line)
-    os.system("sudo nano", conf, "w")
+    os.system(f"sudo nano {conf_backup}")
     for line in preset:
         conf.write(line)
 def read(filename):
