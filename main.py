@@ -101,50 +101,6 @@ def common_auth_edit():
 def passwd_quality_check():
     os.system("sudo apt-get install libpam-pwquality")
     log("Libpam Passwdquality Installed")
-def auth_usr_passwd_edit():
-    for person in read('/etc/passwd'):
-        userid = pwd.getpwnam(person).pw_uid
-        if userid >= 1000:
-            os.system('sudo passwd', person)
-    log("All Auth. User Password Changes to 1q2w3e4r5t!Q@W#E$R%T")
-def auth_usr_check():
-    users = []
-    usr_inp = input("Enter the users (one at a time), type 0 when finish.")
-    while usr_inp != 0:
-        users.append(usr_inp)
-        usr_inp = input("Enter the users (one at a time), type 0 when finish.")
-    for person in read("/etc/passwd"):
-        userid = pwd.getpwnam(person).pw_uid
-        if userid >= 1000 and person not in users:
-            # User exists when they are not supposed to. Remove them.
-            os.system("sudo deluser -rf " + person)
-            log("Removed user: " + person) 
-def root_usr_check():
-    for person in read("/etc/passwd"):
-        userid = pwd.getpwnam(person).pw_uid
-        if userid == 0 and person != "root":
-            process = os.system("ps -u", person)
-            content = process.readline()
-            process_id = content[2]
-            process_id = process_id[0:5].replace(" ", "")
-            os.system("kill -9", [process_id])
-            os.system("sudo deluser", person)
-            log("Removed Un-auth Root User", person)
-def admin_usr_check():
-    admins = []
-    usr_inp = input("Enter the admin (one at a time), type 0 when finish.")
-    while usr_inp != 0:
-        admins.append(usr_inp)
-        usr_inp = input("Enter the admin (one at a time), type 0 when finish.")
-    files = open('/etc/group')
-    content = files.readline()
-    usr_adm = content[4]
-    usr_adm = usr_adm.split(", ")
-    for person in usr_adm:
-        if usr_adm[person] not in admins:
-            os.system("deluser", person, "adm")
-            log("Fake Admins", person, "Removed")
-    log("All Fakes Admins Removed")
 def usr_passwd_update():
     for person in read("/etc/passwd"):
         os.system("sudo passwd", person)
@@ -165,9 +121,5 @@ sshd_config_edit()
 common_password_edit()
 common_auth_edit()
 passwd_quality_check()
-auth_usr_passwd_edit()
-auth_usr_check()
-root_usr_check()
 malware_removes(Malware_list)
-admin_usr_check()
 usr_passwd_update()
