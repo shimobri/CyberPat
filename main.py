@@ -540,8 +540,8 @@ def warn(msg):
     print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
 def edit_policy(preset, conf):
     with open(conf, 'r') as configfile:
-        for line in configfile:
-            preset.write(line)
+        for line in preset:
+            configfile.write(line)
         configfile.close()
     with open(conf, 'w') as configfile:
         for line in preset:
