@@ -2,9 +2,6 @@ import os
 import pwd
 from io import StringIO
 
-os.system("""
-Maded by shimobri and his NJROTC Cyber Patriot XVII team, 17-1844 
-""")
 
 class bordercolors:
     HEADER = '\033[95m'
@@ -47,6 +44,8 @@ Malware_list = ['netcat-openbsd', 'apache2', '42', '4g8', 'adfind', 'adm', 'adva
 
 def log(msg):
     print(bordercolors.OKCYAN + msg + bordercolors.ENDC + '\n')
+def text(msg):
+    print(bordercolors.OKBLUE + msg + bordercolors.ENDC+ '\n')
 def warn(msg):
     print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
 def edit_policy(conf, replacing, replaced):
@@ -111,6 +110,9 @@ def malware_removes(malware):
     log("All malware/application on the list completed")
 
 
+
+
+text("Maded by shimobri and his NJROTC Cyber Patriot XVII team, 17-1844")
 updates()
 #network()
 firewalls()
