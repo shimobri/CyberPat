@@ -50,13 +50,14 @@ def warn(msg):
     print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
 def edit_policy(conf, replacing, replaced):
 #conf being abs path and preset being text var
-    with open(conf,'w') as config and open(conf, 'r') as files:
-        files = files.read()
-        files.replace(replacing, replaced)
-        if conf == "/etc/pam.d/common-auth":
-            files = files + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
-        config = StringIO(files)
-        files.close()
+    with open(conf,'w') as config:
+        with open(conf, 'r') as files:
+            files = files.read()
+            files.replace(replacing, replaced)
+            if conf == "/etc/pam.d/common-auth":
+                files = files + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
+            config = StringIO(files)
+            files.close()
         config.close()
 def read(filename):
     data = []
