@@ -50,13 +50,14 @@ def warn(msg):
     print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
 def edit_policy(conf, replacing, replaced):
 #conf being abs path and preset being text var
-    with open(conf,'w') as files:
+    with open(conf,'w') as config and open(conf, 'r') as files:
         files = files.read()
         files.replace(replacing, replaced)
         if conf == "/etc/pam.d/common-auth":
             files = files + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
-        files = StringIO(files)
+        config = StringIO(files)
         files.close()
+        config.close()
 def read(filename):
     data = []
     with open(filename, "r") as f:
@@ -113,6 +114,7 @@ def malware_removes(malware):
 
 
 text("Maded by shimobri and his NJROTC Cyber Patriot XVII team, 17-1844")
+input("Please run the script in root")
 updates()
 #network()
 firewalls()
