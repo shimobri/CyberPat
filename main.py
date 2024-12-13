@@ -543,10 +543,10 @@ def edit_policy(preset, conf):
     conf_backup = conf + ' w'
     os.system(f"sudo nano {conf_preset}")
     for line in preset:
-        conf.write(line)
+        conf.writelines(line)
     os.system(f"sudo nano {conf_backup}")
     for line in preset:
-        conf.write(line)
+        conf.writelines(line)
 def read(filename):
     data = []
     with open(filename, "r") as f:
