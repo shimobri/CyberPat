@@ -103,12 +103,12 @@ def passwd_quality_check():
     log("Libpam Passwdquality Installed")
 def usr_passwd_update():
     for person in read("/etc/passwd"):
-        os.system("sudo passwd", person)
+        os.system(f"sudo passwd {person}")
         os.system("q1w2e3r4t5Q!W@E#R$T%")
         log(person, "Password Changed to q1w2e3r4t5Q!W@E#R$T%")
 def malware_removes(malware):
     for i in range(len(malware)):
-        os.system("sudo apt-get purge --autoremove", malware[i])
+        os.system(f"sudo apt-get purge --autoremove {malware[i]}")
         log("Malware/Application", malware[i], "removed")
     log("All malware/application on the list completed")
 
