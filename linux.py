@@ -59,26 +59,26 @@ def text(msg):
     print(bordercolors.OKBLUE + msg + bordercolors.ENDC+ '\n')
 def warn(msg):
     print(bordercolors.WARNING + msg + bordercolors.ENDC + '\n')
-def edit_policy(conf, replacing, replaced):
-#conf being abs path and preset being text var
-    try:
-        with open(conf,'w') as config:
-            with open(conf, 'r') as files:
-            files = files.read()
-            files.replace(replacing, replaced)
-            if conf == "/etc/pam.d/common-auth":
-                files = files + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
-            config = StringIO(files)
-        config.close()
-    except:
-        with open(conf,'w') as config:
-            with open(conf, 'w+') as files:
-            files = files.read()
-            files.replace(replacing, replaced)
-            if conf == "/etc/pam.d/common-auth":
-                files = files + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
-            config = StringIO(files)
-        config.close()        
+# def edit_policy(conf, replacing, replaced):
+# #conf being abs path and preset being text var
+#     try:
+#         with open(conf,'w') as config:
+#             with open(conf, 'r') as files:
+#             files = files.read()
+#             files.replace(replacing, replaced)
+#             if conf == "/etc/pam.d/common-auth":
+#                 files = files + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
+#             config = StringIO(files)
+#         config.close()
+#     except:
+#         with open(conf,'w') as config:
+#             with open(conf, 'w+') as files:
+#             files = files.read()
+#             files.replace(replacing, replaced)
+#             if conf == "/etc/pam.d/common-auth":
+#                 files = files + "\nauth    requisite            pam_faillock.so\naudit    deny=5 unlock_time=900 even_deny_root_account"
+#             config = StringIO(files)
+#         config.close()        
 def read(filename):
     data = []
     with open(filename, "r") as f:
