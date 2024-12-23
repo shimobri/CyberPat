@@ -97,7 +97,7 @@ def sshd_config_edit():
     edit_policy('/etc/ssh/sshd_config', sshd_replacing4, sshd_replaced4)
     edit_policy('/etc/ssh/sshd_config', sshd_replacing5, sshd_replaced5)
     edit_policy('/etc/ssh/sshd_config', sshd_replacing6, sshd_replaced6)
-    edit_policy('/etc/ssh/sshd_config', sshd_replacing7, sshd_replaced7
+    edit_policy('/etc/ssh/sshd_config', sshd_replacing7, sshd_replaced7)
     os.system("systemctl restart ssh")
     log("SSHD Config Updated")
 def common_password_edit():
