@@ -39,7 +39,7 @@ commonauth_replacing = "nullok"
 commonauth_replaced = ""
 
 
-Malware_list = ['pvpgn', 'unworkable', 'netcat-openbsd', 'apache2', '42', '4g8', 'adfind', 'adm', 'advancedipscanner', 'advancedrun', 'adore', 'aidra', 'autofs', 'aisleriot', 'aircrack', 'alaeda', \
+Malware_list = ['xz-utils', 'pvpgn', 'unworkable', 'netcat-openbsd', 'apache2', '42', '4g8', 'adfind', 'adm', 'advancedipscanner', 'advancedrun', 'adore', 'aidra', 'autofs', 'aisleriot', 'aircrack', 'alaeda', \
                 'amap', 'angryipscanner', 'anydesk', 'arches', 'atera', 'asyncrat', 'autohotkey', 'backproxy', 'badbunny', 'binom', 'bliss', 'boldmove', 'brundle', 'bukowski',\
                 'caveat', 'ccleaner', 'cephei', 'cheese', 'cloudsnooper', 'cobaltstrike', 'coin', 'connectwise', 'crack', 'deluge', 'deluge-gtk', 'devnull', 'discord', 'dmitry',\
                 'effusion', 'energymech', 'ettercap', 'ettermap', 'evilgnome', 'ezuri', 'fcrackzip', 'firejail', 'gafgyt', 'gameconqueror', 'goldeneye', 'gonnacry', 'handofthief',\
