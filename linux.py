@@ -89,9 +89,10 @@ def read(filename):
 
 
 def updates():
-    os.system('sudo apt-get update')
-    os.system('sudo apt-get upgrade')
-    os.system('sudo apt-get dist-upgrade')
+    os.system('sudo su')
+    os.system('sudo apt-get update -y')
+    os.system('sudo apt-get upgrade -y')
+    os.system('sudo apt-get dist-upgrade -y')
     log('Update Completed')
 def firewalls():
     os.system("sudo ufw enable")
@@ -117,19 +118,17 @@ def firewalls():
 #     edit_policy('/etc/pam.d/common-auth', commonauth_replacing, commonauth_replaced)
 #     log("Common Auth Updated")
 def passwd_quality_check():
-    os.system("sudo apt-get install libpam-pwquality")
+    os.system("sudo apt-get install libpam-pwquality -y")
     log("Libpam Passwdquality Installed")
 def malware_removes(malware):
     for i in range(len(malware)):
         os.system(f"sudo apt-get purge --autoremove {malware[i]}")
         log(f"Malware/Application {malware[i]} removed")
     log("All malware/application on the list completed")
-    warn("dpkg check the following 'crack', '.apkg'\n")
 
 
 
 text("Maded by shimobri and his NJROTC Cyber Patriot XVII team, 17-1844")
-input("Please run the script in root")
 updates()
 firewalls()
 # login_defs_edit()
