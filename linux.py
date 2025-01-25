@@ -89,7 +89,6 @@ def read(filename):
 
 
 def updates():
-    os.system('sudo su')
     os.system('sudo apt-get update -y')
     os.system('sudo apt-get upgrade -y')
     os.system('sudo apt-get dist-upgrade -y')
