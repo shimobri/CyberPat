@@ -17,10 +17,9 @@ configure_firewall() {
 
 # Function to configure SSH
 configure_ssh() {
-    sudo sed -i 's/PermitRootLogin yes/PermitRootLogin no/' /etc/ssh/sshd_config
-    sudo sed -i 's/#Port 22/Port 22/' /etc/ssh/sshd_config
-    sudo sed -i 's/#Protocol 2/Protocol 2/' /etc/ssh/sshd_config
     sudo tee -a /etc/ssh/sshd_config <<EOL
+Port 22
+Protocol 2
 PermitEmptyPasswords no
 PermitRootLogin no
 LoginGraceTime 120
@@ -35,6 +34,25 @@ AllowTcpForwarding no
 X11Forwarding no
 EOL
     sudo systemctl restart sshd
+
+    if [ -f /etc/ssh/ssh_config ]; then
+        sudo tee -a /etc/ssh/ssh_config <<EOL
+Host *
+    Protocol 2
+    ForwardAgent no
+    ForwardX11 no
+    RhostsRSAAuthentication no
+    RSAAuthentication yes
+    PasswordAuthentication no
+    HostbasedAuthentication no
+    GSSAPIAuthentication no
+    GSSAPIDelegateCredentials no
+    UseRoaming no
+    BatchMode no
+    CheckHostIP yes
+    AddressFamily inet
+EOL
+    fi
 }
 
 # Function to install and configure unattended-upgrades
@@ -87,8 +105,11 @@ DisallowTCP=true
 AllowRoot=false
 AllowRemoteRoot=false
 AllowRemoteAutoLogin=false
+klaver=true
+
 [xdmcp]
 Enable=false
+
 [greeter]
 IncludeAll=true
 Browser=true
@@ -136,16 +157,15 @@ configure_samba() {
 [global]
    workgroup = WORKGROUP
    server string = Samba Server %v
-   netbios name = ubuntu
    security = user
    map to guest = bad user
    dns proxy = no
+
 [Public]
    path = /samba/public
-   writable = yes
+   writable = no
    guest ok = yes
-   guest only = yes
-   read only = no
+   read only = yes
    force user = nobody
 EOL
         sudo mkdir -p /samba/public
@@ -246,6 +266,29 @@ purge_malware() {
     done
 }
 
+# Function to detect potential backdoors
+detect_backdoors() {
+    echo "Detecting potential backdoors..."
+
+    # Check for unauthorized users
+    echo "Checking for unauthorized users..."
+    awk -F: '$3 >= 1000 { print $1 }' /etc/passwd
+
+    # Check for suspicious processes
+    echo "Checking for suspicious processes..."
+    ps aux | grep -E "nc|netcat|ncat|bash|sh"
+
+    # Check for unexpected open ports
+    echo "Checking for unexpected open ports..."
+    sudo netstat -tulnp
+
+    # Check for altered files
+    echo "Checking for altered files..."
+    sudo debsums -s
+
+    echo "Backdoor detection completed."
+}
+
 # Main script execution
 update_system
 configure_firewall
@@ -261,5 +304,6 @@ configure_docker
 configure_mysql
 configure_php
 purge_malware
+detect_backdoors
 
 echo "Security and service configuration completed."
