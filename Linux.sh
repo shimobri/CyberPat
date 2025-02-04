@@ -15,6 +15,10 @@ configure_firewall() {
     sudo ufw logging on
 }
 
+chmod_etc() {
+    sudo chmod 700 /etc
+}
+
 # Function to configure SSH
 configure_ssh() {
     sudo tee -a /etc/ssh/sshd_config <<EOL
@@ -289,9 +293,16 @@ detect_backdoors() {
     echo "Backdoor detection completed."
 }
 
+# Function to install and run Lynis for system audit
+run_lynis_audit() {
+    sudo apt install lynis -y
+    sudo lynis audit system
+}
+
 # Main script execution
 update_system
 configure_firewall
+chmod_etc
 configure_ssh
 configure_unattended_upgrades
 configure_pam
@@ -305,5 +316,6 @@ configure_mysql
 configure_php
 purge_malware
 detect_backdoors
+run_lynis_audit
 
 echo "Security and service configuration completed."
