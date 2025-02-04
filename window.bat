@@ -28,25 +28,25 @@ reg add "HKLM\Software\Policies\Microsoft\Windows Defender\Spynet" /v SubmitSamp
 echo Setting Account Lockout Policy - Lockout Duration (30 minutes)...
 net accounts /lockoutduration:30
 
-:: Set Account Lockout Policy - Lockout Threshold (5 attempts)
-echo Setting Account Lockout Policy - Lockout Threshold (5 attempts)...
-net accounts /lockoutthreshold:5
+:: Set Account Lockout Policy - Lockout Threshold (10 attempts)
+echo Setting Account Lockout Policy - Lockout Threshold (10 attempts)...
+net accounts /lockoutthreshold:10
 
 :: Set Account Lockout Policy - Reset Counter (30 minutes)
 echo Setting Account Lockout Policy - Reset Counter (30 minutes)...
 net accounts /lockoutwindow:30
 
-:: Set Password Policy - Minimum Password Length (12 characters)
-echo Setting Password Policy - Minimum Password Length (12 characters)...
-net accounts /minpwlen:12
+:: Set Password Policy - Minimum Password Length (14 characters)
+echo Setting Password Policy - Minimum Password Length (14 characters)...
+net accounts /minpwlen:14
 
-:: Set Password Policy - Maximum Password Age (60 days)
-echo Setting Password Policy - Maximum Password Age (60 days)...
-net accounts /maxpwage:60
+:: Set Password Policy - Maximum Password Age (90 days)
+echo Setting Password Policy - Maximum Password Age (90 days)...
+net accounts /maxpwage:90
 
-:: Set Password Policy - Minimum Password Age (1 day)
-echo Setting Password Policy - Minimum Password Age (1 day)...
-net accounts /minpwage:1
+:: Set Password Policy - Minimum Password Age (30 days)
+echo Setting Password Policy - Minimum Password Age (30 days)...
+net accounts /minpwage:30
 
 :: Enable Password Complexity Requirements
 echo Enabling Password Complexity Requirements...
