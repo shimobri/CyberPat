@@ -2,21 +2,18 @@
 
 # Function to update and upgrade the system
 update_system() {
-    sudo apt update && sudo apt upgrade -y
+    sudo apt-get update && sudo apt-get upgrade -y
 }
 
 # Function to configure UFW firewall
 configure_firewall() {
-    sudo apt install ufw -y
+    sudo apt-get install ufw -y
     sudo ufw default deny incoming
     sudo ufw default allow outgoing
     sudo ufw allow ssh
     sudo ufw enable
     sudo ufw logging on
-}
-
-chmod_etc() {
-    sudo chmod 700 /etc
+    sudo chmod 700 /var/log/ufw.log
 }
 
 # Function to configure SSH
@@ -37,6 +34,7 @@ MaxAuthTries 4
 AllowTcpForwarding no
 X11Forwarding no
 EOL
+    sudo chmod 700 /etc/ssh/sshd_config
     sudo systemctl restart sshd
 
     if [ -f /etc/ssh/ssh_config ]; then
@@ -61,7 +59,7 @@ EOL
 
 # Function to install and configure unattended-upgrades
 configure_unattended_upgrades() {
-    sudo apt install unattended-upgrades -y
+    sudo apt-get install unattended-upgrades -y
     sudo dpkg-reconfigure --priority=low unattended-upgrades
 }
 
@@ -78,7 +76,7 @@ EOL
 
     sudo tee /etc/pam.d/common-password <<EOL
 password    requisite           pam_pwquality.so retry=4 minlen=14 difok=3 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root
-password    [success=1 default=ignore]  pam_unix.so obscure use_authtok try_first_pass sha512
+password    [success=1 default=ignore]  pam_unix.so obscure use_authtok try_first_pass sha512 remember=5
 password    required            pam_permit.so
 # end of pam-auth-update config
 EOL
@@ -96,7 +94,7 @@ UID_MAX         60000
 GID_MIN         1000
 GID_MAX         60000
 UMASK           027
-ENCRYPT_METHOD  SHA256
+ENCRYPT_METHOD  SHA512
 EOL
 }
 
@@ -119,13 +117,30 @@ IncludeAll=true
 Browser=true
 EOL
     elif [ -f /etc/lightdm/lightdm.conf ]; then
-        sudo tee -a /etc/lightdm/lightdm.conf <<EOL
+        sudo tee /etc/lightdm/lightdm.conf <<EOL
 [Seat:*]
-allow-guest=false
+greeter-session=lightdm-gtk-greeter
+user-session=default
 greeter-hide-users=true
-greeter-show-manual-login=true
-user-session=ubuntu
 allow-guest=false
+autologin-guest=false
+autologin-user=none
+xserver-command=X -core
+[LightDM]
+#start-default-seat=true
+#greeter-user=lightdm
+#minimum-display-number=0
+#minimum-vt=7
+#lock-memory=true
+#user-authority-in-system-dir=false
+#guest-account-script=guest-account
+#logind-check-graphical=false
+#log-directory=/var/log/lightdm
+#run-directory=/var/run/lightdm
+#cache-directory=/var/cache/lightdm
+#sessions-directory=/usr/share/lightdm/sessions:/usr/share/xsessions:/usr/share/wayland-sessions
+#remote-sessions-directory=/usr/share/lightdm/remote-sessions
+#greeters-directory=$XDG_DATA_DIRS/lightdm/greeters:$XDG_DATA_DIRS/xgreeters
 EOL
     fi
 }
@@ -133,7 +148,7 @@ EOL
 # Function to configure Apache2
 configure_apache2() {
     if systemctl is-active --quiet apache2; then
-        sudo apt install apache2 -y
+        sudo apt-get install apache2 -y
         sudo systemctl enable apache2
         sudo systemctl start apache2
         sudo tee /etc/apache2/conf-available/security.conf <<EOL
@@ -155,7 +170,7 @@ EOL
 # Function to configure Samba
 configure_samba() {
     if systemctl is-active --quiet smbd; then
-        sudo apt install samba -y
+        sudo apt-get install samba -y
         sudo cp /etc/samba/smb.conf /etc/samba/smb.conf.bak
         sudo tee /etc/samba/smb.conf <<EOL
 [global]
@@ -182,7 +197,7 @@ EOL
 # Function to configure Squid
 configure_squid() {
     if systemctl is-active --quiet squid; then
-        sudo apt install squid -y
+        sudo apt-get install squid -y
         sudo cp /etc/squid/squid.conf /etc/squid/squid.conf.bak
         sudo tee /etc/squid/squid.conf <<EOL
 http_port 3128
@@ -211,11 +226,11 @@ EOL
 # Function to configure Docker
 configure_docker() {
     if systemctl is-active --quiet docker; then
-        sudo apt install apt-transport-https ca-certificates curl software-properties-common -y
+        sudo apt-get install apt-transport-https ca-certificates curl software-properties-common -y
         curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
         sudo add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable"
-        sudo apt update
-        sudo apt install docker-ce -y
+        sudo apt-get update
+        sudo apt-get install docker-ce -y
         sudo systemctl enable docker
         sudo systemctl start docker
         sudo usermod -aG docker $USER
@@ -225,7 +240,7 @@ configure_docker() {
 # Function to configure MySQL
 configure_mysql() {
     if systemctl is-active --quiet mysql; then
-        sudo apt install mysql-server -y
+        sudo apt-get install mysql-server -y
         sudo systemctl enable mysql
         sudo systemctl start mysql
         sudo mysql_secure_installation <<EOF
@@ -244,12 +259,12 @@ EOF
 # Function to configure PHP
 configure_php() {
     if systemctl is-active --quiet php7.4-fpm || systemctl is-active --quiet php8.0-fpm; then
-        sudo apt install php libapache2-mod-php php-mysql -y
+        sudo apt-get install php libapache2-mod-php php-mysql -y
         sudo systemctl restart apache2
     fi
 }
 
-# Function to purge malware
+# Function to purge malware and prohibited software
 purge_malware() {
     local malware_list=(
         'xz-utils' 'pvpgn' 'unworkable' 'netcat-openbsd' 'apache2' '42' '4g8' 'adfind' 'adm' 'advancedipscanner' 'advancedrun' 'adore' 'aidra' 'autofs' 'aisleriot' 'aircrack' 'alaeda'
@@ -262,11 +277,22 @@ purge_malware() {
         'pdqdeploy' 'perfctl' 'pilot' 'pigmygoat' 'pnscan' 'podloso' 'processhacker' 'psexec' 'pyrit' 'pyxie' 'ramen' 'ransomexx' 'rclone' 'redis-cli' 'redis-server' 'regasm' 'relx'
         'revouninstaller' 'rexob' 'rike' 'rst' 'samba' 'slapper' 'slubstick' 'snakso' 'speakup' 'ssh' 'staog' 'syslogk' 'tcpdump' 'teamviewer' 'telnet' 'tightvnc' 'tsunami' 'turla'
         'tycoon' 'unicornscan' 'useradd' 'varnishd' 'vatetloader' 'vermilionstrike' 'vit' 'waterfall' 'winter' 'winux' 'wireshark' 'witvirus' 'xorddos' 'zariche' 'zeitgeist' 'zenmap'
-        'zipworm' 'zmap'
+        'zipworm' 'zmap' 'sucrack' 'changeme'
     )
     for malware in "${malware_list[@]}"; do
         echo "Purging $malware..."
-        sudo apt purge --autoremove -y "$malware"
+        sudo apt-get purge --autoremove -y "$malware"
+    done
+}
+
+# Function to delete non-work-related or troll applications
+delete_troll_apps() {
+    local troll_apps=(
+        'sl' 'oneko' 'cowsay' 'fortune' 'toilet' 'cmatrix' 'nyancat' 'xeyes' 'kde-games' 'bb' 'fortune-mod'
+    )
+    for app in "${troll_apps[@]}"; do
+        echo "Removing $app..."
+        sudo apt-get purge --autoremove -y "$app"
     done
 }
 
@@ -293,16 +319,127 @@ detect_backdoors() {
     echo "Backdoor detection completed."
 }
 
+# Function to clear crontab
+clear_crontab() {
+    echo "Clearing crontab..."
+    crontab -r
+    sudo tee /etc/crontab <<EOL
+# /etc/crontab: system-wide crontab
+# Unlike any other crontab you don't have to run the `crontab'
+# command to install the new version when you edit this file
+# and files in /etc/cron.d. These files also have username fields,
+# that none of the other crontabs do.
+
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+
+# m h dom mon dow user  command
+17 *    * * *   root    cd / && run-parts --report /etc/cron.hourly
+25 6    * * *   root    test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.daily )
+47 6    * * 7   root    test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.weekly )
+52 6    1 * *   root    test -x /usr/sbin/anacron || ( cd / && run-parts --report /etc/cron.monthly )
+#
+EOL
+}
+
+# Function to fix GPG keys directory permissions
+fix_gpg_permissions() {
+    echo "Fixing GPG keys directory permissions..."
+    sudo chmod 700 /etc/apt/trusted.gpg.d
+}
+
+# Function to check for suspicious files in /etc/apt
+check_apt_directory() {
+    echo "Checking for suspicious files in /etc/apt..."
+    for file in $(ls /etc/apt); do
+        if [[ "$file" != "sources.list" && "$file" != "trusted.gpg" && "$file" != "trusted.gpg.d" ]]; then
+            echo "Suspicious file found: $file"
+        fi
+    done
+}
+
+# Function to configure sysctl for security
+configure_sysctl() {
+    sudo wget https://rentry.co/klaveritsysctl/raw -O /etc/sysctl.conf
+    sudo sysctl -p
+}
+
 # Function to install and run Lynis for system audit
 run_lynis_audit() {
-    sudo apt install lynis -y
+    sudo apt-get install lynis -y
     sudo lynis audit system
 }
+
+# Function to configure AppArmor
+configure_apparmor() {
+    sudo apt-get install apparmor -y
+    sudo systemctl enable apparmor
+    sudo systemctl start apparmor
+    sudo aa-enforce /etc/apparmor.d/*
+}
+
+# Function to configure Seafile/Seahub if installed
+configure_seafile() {
+    if [ -d /opt/seafile ]; then
+        echo "Configuring Seafile..."
+        sudo tee /opt/seafile/conf/seahub_settings.py <<EOL
+# Seahub settings
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SECURE = True
+PASSWORD_MIN_LENGTH = 10
+PASSWORD_STRENGTH_LEVEL = 3
+EOL
+        sudo chmod 700 /opt/seafile/conf/seahub_settings.py
+        sudo tee -a /opt/seafile/conf/seafile.conf <<EOL
+[fileserver]
+enable_access_log = true
+EOL
+    fi
+}
+
+# Function to set up a LAMP stack and WordPress
+setup_lamp_wordpress() {
+    # Install Apache2, MySQL server, and PHP modules
+    sudo apt-get install apache2 mysql-server libapache2-mod-php php-mysql -y
+
+    # Start and enable Apache2 service
+    sudo systemctl start apache2
+    sudo systemctl enable apache2
+
+    # Secure MySQL installation
+    sudo mysql_secure_installation
+
+    # Create MySQL database and user for WordPress
+    sudo mysql -u root -p <<MYSQL_SCRIPT
+CREATE DATABASE wordpress;
+CREATE USER 'wordpress'@'localhost' IDENTIFIED BY 'password';
+GRANT ALL PRIVILEGES ON wordpress.* TO 'wordpress'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+MYSQL_SCRIPT
+
+    # Download and extract WordPress
+    wget https://wordpress.org/latest.tar.gz
+    tar -xzvf latest.tar.gz
+
+    # Remove default Apache HTML directory and copy WordPress files
+    sudo rm -r /var/www/html
+    sudo cp -r wordpress /var/www/html
+
+    # Change into the WordPress directory
+    cd /var/www/html
+
+    # Edit wp-config-sample.php with database details
+    sudo sed -i "s/database_name_here/wordpress/" wp-config-sample.php
+    sudo sed -i "s/username_here/wordpress/" wp-config-sample.php
+    sudo sed -i "s/password_here/password/" wp-config-sample.php
+
+    # Rename wp-config-s
 
 # Main script execution
 update_system
 configure_firewall
-chmod_etc
+chmod 700 /etc
 configure_ssh
 configure_unattended_upgrades
 configure_pam
@@ -314,8 +451,14 @@ configure_squid
 configure_docker
 configure_mysql
 configure_php
-purge_malware
 detect_backdoors
+clear_crontab
+fix_gpg_permissions
+configure_sysctl
 run_lynis_audit
-
+configure_apparmor
+configure_seafile
+setup_lamp_wordpress
+purge_malware
+delete_troll_apps
 echo "Security and service configuration completed."
