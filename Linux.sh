@@ -233,7 +233,7 @@ configure_docker() {
         sudo apt-get install docker-ce -y
         sudo systemctl enable docker
         sudo systemctl start docker
-        sudo usermod -aG docker $USER
+        sudo usermod -aG docker "$USER"
     fi
 }
 
@@ -323,7 +323,8 @@ detect_backdoors() {
 clear_crontab() {
     echo "Clearing crontab..."
     crontab -r
-    sudo tee /etc/crontab <<EOL
+    sudo tee /etc/crontab
+EOL
 # /etc/crontab: system-wide crontab
 # Unlike any other crontab you don't have to run the `crontab'
 # command to install the new version when you edit this file
@@ -433,7 +434,7 @@ MYSQL_SCRIPT
     sudo sed -i "s/database_name_here/wordpress/" wp-config-sample.php
     sudo sed -i "s/username_here/wordpress/" wp-config-sample.php
     sudo sed -i "s/password_here/password/" wp-config-sample.php
-
+}
     # Rename wp-config-s
 
 # Main script execution
