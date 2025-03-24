@@ -35,6 +35,22 @@ password    required            pam_permit.so
 EOL
 }
 
+# Function to configure login definitions
+configure_login_defs() {
+    sudo tee /etc/login.defs <<EOL
+PASS_MAX_DAYS   15
+PASS_MIN_DAYS   7
+PASS_MIN_LEN    12
+PASS_WARN_AGE   7
+UID_MIN         1000
+UID_MAX         60000
+GID_MIN         1000
+GID_MAX         60000
+UMASK           027
+ENCRYPT_METHOD  SHA512
+EOL
+}
+
 # Function to purge malware and prohibited software
 purge_malware() {
     local malware_list=(
@@ -73,6 +89,7 @@ clear_crontab() {
     crontab -r
     sudo tee /etc/crontab <<EOL
 # /etc/crontab: system-wide crontab
+# Unlike any other crontab you don't have to run the crontab
 # command to install the new version when you edit this file
 # and files in /etc/cron.d. These files also have username fields,
 # that none of the other crontabs do.
@@ -99,6 +116,7 @@ fix_gpg_permissions() {
 update_system
 configure_firewall
 configure_pam
+configure_login_defs
 purge_malware
 delete_troll_apps
 clear_crontab
