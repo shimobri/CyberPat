@@ -89,7 +89,6 @@ check_module_existence() {
 
 # Function to report results
 report_results() {
-    echo "\Check Benchmark Page 24 for remediation"
     [ -n "$l_output3" ] && echo -e "\n\n -- INFO --\n - module: \"$l_mname\" exists in:$l_output3"
     if [ -z "$l_output2" ]; then
         echo -e "\n- Audit Result:\n ** PASS **\n$l_output\n"
@@ -159,20 +158,101 @@ report_results_freevxfs() {
     fi
 }
 
+# Function to configure kernel module files
+configure_kernel_module_files() {
+    # Check and ensure /etc/modprobe.d/*.conf files are correctly configured
+    check_modprobe_conf
+
+    # Ensure all module loading entries reside in /etc/modprobe.d/*.conf files
+    ensure_modprobe_conf
+
+    # Ensure the preferred way to load modules is with modprobe
+    ensure_modprobe_usage
+}
+
+# Function to configure /tmp
+configure_tmp() {
+    echo "Configuring /tmp..."
+    sudo mkdir -p /tmp
+    sudo chmod 1777 /tmp
+    sudo mount -o remount,nodev,nosuid,noexec /tmp
+    echo "tmpfs /tmp tmpfs defaults,nodev,nosuid,noexec 0 0" | sudo tee -a /etc/fstab
+}
+
+# Function to configure /dev/shm
+configure_dev_shm() {
+    echo "Configuring /dev/shm..."
+    sudo mount -o remount,nodev,nosuid,noexec /dev/shm
+    echo "tmpfs /dev/shm tmpfs defaults,nodev,nosuid,noexec 0 0" | sudo tee -a /etc/fstab
+}
+
+# Function to configure /home
+configure_home() {
+    echo "Configuring /home..."
+    sudo mkdir -p /home
+    sudo chmod 755 /home
+    sudo mount -o remount,nodev /home
+    echo "/dev/sdX /home ext4 defaults,nodev 0 2" | sudo tee -a /etc/fstab
+}
+
+# Function to configure /var
+configure_var() {
+    echo "Configuring /var..."
+    sudo mkdir -p /var
+    sudo chmod 755 /var
+    sudo mount -o remount,nodev /var
+    echo "/dev/sdX /var ext4 defaults,nodev 0 2" | sudo tee -a /etc/fstab
+}
+
+# Function to configure /var/tmp
+configure_var_tmp() {
+    echo "Configuring /var/tmp..."
+    sudo mkdir -p /var/tmp
+    sudo chmod 1777 /var/tmp
+    sudo mount -o remount,nodev,nosuid,noexec /var/tmp
+    echo "tmpfs /var/tmp tmpfs defaults,nodev,nosuid,noexec 0 0" | sudo tee -a /etc/fstab
+}
+
+# Function to configure /var/log
+configure_var_log() {
+    echo "Configuring /var/log..."
+    sudo mkdir -p /var/log
+    sudo chmod 755 /var/log
+    sudo mount -o remount,nodev /var/log
+    echo "/dev/sdX /var/log ext4 defaults,nodev 0 2" | sudo tee -a /etc/fstab
+}
+
+# Function to configure /var/log/audit
+configure_var_log_audit() {
+    echo "Configuring /var/log/audit..."
+    sudo mkdir -p /var/log/audit
+    sudo chmod 755 /var/log/audit
+    sudo mount -o remount,nodev /var/log/audit
+    echo "/dev/sdX /var/log/audit ext4 defaults,nodev 0 2" | sudo tee -a /etc/fstab
+}
+
 # Main script execution
-l_output="" l_output2="" l_output3="" l_dl="" # Unset output variables
-l_mname="cramfs" # set module name
-l_mtype="fs" # set module type
+configure_kernel_module_files
+configure_tmp
+configure_dev_shm
+configure_home
+configure_var
+configure_var_tmp
+configure_var_log
+configure_var_log_audit
+
+# Unset output variables
+l_output="" l_output2="" l_output3="" l_dl=""
+
+# Set module name and type
+l_mname="cramfs"
+l_mtype="fs"
 l_searchloc="/lib/modprobe.d/*.conf /usr/local/lib/modprobe.d/*.conf /run/modprobe.d/*.conf /etc/modprobe.d/*.conf"
 l_mpath="/lib/modules/**/kernel/$l_mtype"
 l_mpname="$(tr '-' '_' <<< "$l_mname")"
 l_mndir="$(tr '-' '/' <<< "$l_mname")"
 
-check_insmod_in_startup
-check_modprobe_conf
-check_modprobe_lib
-ensure_modprobe_conf
-ensure_modprobe_usage
+# Check and report existence of the module
 check_module_existence
 report_results
 
