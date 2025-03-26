@@ -101,6 +101,29 @@ fix_gpg_permissions() {
     sudo chmod 700 /etc/apt/trusted.gpg.d
 }
 
+# Function to set file permissions according to CIS Benchmark
+set_file_permissions() {
+    echo "Setting file permissions according to CIS Benchmark..."
+    sudo chmod -R go-rwx /etc/cron.d
+    sudo chmod -R go-rwx /etc/cron.daily
+    sudo chmod -R go-rwx /etc/cron.hourly
+    sudo chmod -R go-rwx /etc/cron.monthly
+    sudo chmod -R go-rwx /etc/cron.weekly
+    sudo chmod -R go-wx /etc/crontab
+    sudo chmod -R go-rwx /etc/ssh/ssh_config
+    sudo chmod -R go-rwx /etc/ssh/sshd_config
+    sudo chmod -R go-rwx /etc/gshadow-
+    sudo chmod -R go-rwx /etc/shadow-
+    sudo chmod -R go-rwx /etc/group-
+    sudo chmod -R go-rwx /etc/passwd-
+    sudo chmod -R go-rwx /etc/securetty
+    sudo chmod -R go-rwx /etc/sysctl.conf
+    sudo chmod -R go-rwx /etc/hosts.allow
+    sudo chmod -R go-rwx /etc/hosts.deny
+    sudo chmod -R go-w /etc/issue
+    sudo chmod -R go-w /etc/motd
+}
+
 # Main script execution
 update_system
 configure_firewall
@@ -110,3 +133,4 @@ purge_malware
 delete_troll_apps
 clear_crontab
 fix_gpg_permissions
+set_file_permissions
