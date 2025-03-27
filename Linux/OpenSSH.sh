@@ -46,5 +46,6 @@ EOL
     fi
 }
 
+sudo ufw allow ssh
 # Main script execution
 configure_ssh
