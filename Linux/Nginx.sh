@@ -3,6 +3,7 @@
 
 # Install NGINX
 sudo apt-get install nginx -y
+sudo ufw allow nginx
 
 # Ensure NGINX runs as a non-root user
 sudo sed -i 's/^user .*/user www-data;/' /etc/nginx/nginx.conf
