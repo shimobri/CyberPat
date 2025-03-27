@@ -83,6 +83,7 @@ EOL
     sudo systemctl restart proftpd
 }
 
+sudo ufw allow ftp
 # Main script execution
 configure_pureftpd
 configure_vsftpd
