@@ -36,5 +36,6 @@ EOL
     fi
 }
 
+sudo ufw allow samba
 # Main script execution
 configure_samba
