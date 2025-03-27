@@ -19,5 +19,6 @@ EOF
     fi
 }
 
+sudo ufw allow mysql
 # Main script execution
 configure_mysql
