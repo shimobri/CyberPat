@@ -17,8 +17,12 @@ PermitUserEnvironment no
 MaxAuthTries 4
 AllowTcpForwarding no
 X11Forwarding no
+IgnoreRhosts yes
+PermitTunnel no
+AllowAgentForwarding no
+Ciphers aes256-ctr,aes192-ctr,aes128-ctr
 EOL
-    sudo chmod 700 /etc/ssh/sshd_config
+    sudo chmod 600 /etc/ssh/sshd_config
     sudo systemctl restart sshd
 
     if [ -f /etc/ssh/ssh_config ]; then
@@ -38,6 +42,7 @@ Host *
     CheckHostIP yes
     AddressFamily inet
 EOL
+        sudo chmod 600 /etc/ssh/ssh_config
     fi
 }
 
