@@ -23,5 +23,6 @@ EOL
     fi
 }
 
+sudo ufw allow apache2
 # Main script execution
 configure_apache2
