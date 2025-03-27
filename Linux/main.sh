@@ -368,7 +368,7 @@ configure_var_log_audit() {
 SEARCH_DIR="/"
 
 # Log file to record deleted files
-LOG_FILE="/var/log/deleted_media_files.log"
+LOG_FILE="/var/log/dele ted_media_files.log"
 
 # Function to find and delete mp3 and mp4 files
 remove_media_files() {
@@ -679,6 +679,26 @@ disable_x_window() {
     sudo systemctl stop lightdm
 }
 
+modprobe(){
+l_output="" l_output2="" l_output3="" l_dl=""
+
+# Set module name and type
+l_mname="cramfs"
+l_mtype="fs"
+l_searchloc="/lib/modprobe.d/*.conf /usr/local/lib/modprobe.d/*.conf /run/modprobe.d/*.conf /etc/modprobe.d/*.conf"
+l_mpath="/lib/modules/**/kernel/$l_mtype"
+l_mpname="$(tr '-' '_' <<< "$l_mname")"
+l_mndir="$(tr '-' '/' <<< "$l_mname")"
+
+l_output="" l_output2="" l_output3="" l_dl="" # Unset output variables
+l_mname="freevxfs" # set module name
+l_mtype="fs" # set module type
+l_searchloc="/lib/modprobe.d/*.conf /usr/local/lib/modprobe.d/*.conf /run/modprobe.d/*.conf /etc/modprobe.d/*.conf"
+l_mpath="/lib/modules/**/kernel/$l_mtype"
+l_mpname="$(tr '-' '_' <<< "$l_mname")"
+l_mndir="$(tr '-' '/' <<< "$l_mname")"
+}
+
 
 # Main script execution
 update_system
@@ -688,6 +708,11 @@ configure_login_defs
 purge_malware
 delete_troll_apps
 clear_crontab
+ensure_apt_repositories
+ensure_system_updated
+ensure_automatic_updates
+ensure_necessary_services 
+ensure_services_not_root
 fix_gpg_permissions
 set_file_permissions
 configure_unattended_upgrades
@@ -702,28 +727,14 @@ configure_var_log
 configure_var_log_audit
 
 # Unset output variables
-l_output="" l_output2="" l_output3="" l_dl=""
 
-# Set module name and type
-l_mname="cramfs"
-l_mtype="fs"
-l_searchloc="/lib/modprobe.d/*.conf /usr/local/lib/modprobe.d/*.conf /run/modprobe.d/*.conf /etc/modprobe.d/*.conf"
-l_mpath="/lib/modules/**/kernel/$l_mtype"
-l_mpname="$(tr '-' '_' <<< "$l_mname")"
-l_mndir="$(tr '-' '/' <<< "$l_mname")"
 
 # Check and report existence of the module
 check_module_existence
 report_results
 
 # Repeat the process for freevxfs
-l_output="" l_output2="" l_output3="" l_dl="" # Unset output variables
-l_mname="freevxfs" # set module name
-l_mtype="fs" # set module type
-l_searchloc="/lib/modprobe.d/*.conf /usr/local/lib/modprobe.d/*.conf /run/modprobe.d/*.conf /etc/modprobe.d/*.conf"
-l_mpath="/lib/modules/**/kernel/$l_mtype"
-l_mpname="$(tr '-' '_' <<< "$l_mname")"
-l_mndir="$(tr '-' '/' <<< "$l_mname")"
+
 
 check_module_existence_freevxfs
 report_results_freevxfs
@@ -738,11 +749,6 @@ configure_issue
 configure_issue_net
 ensure_package_manager_repositories
 ensure_gpg_keys
-ensure_apt_repositories
-ensure_system_updated
-ensure_automatic_updates
-ensure_necessary_services 
-ensure_services_not_root
 ensure_necessary_client_services
 configure_client_services_least_privilege
 ensure_client_services_not_root
@@ -759,3 +765,4 @@ disable_rpcbind
 disable_rsync
 disable_xinetd
 disable_x_window
+modprobe
