@@ -81,7 +81,7 @@ purge_malware() {
     )
     for malware in "${malware_list[@]}"; do
         echo "Purging $malware..."
-        sudo apt-get purge --autoremove -y "$malware"
+        sudo apt-get purge --autoremove "$malware"
     done
 }
 
