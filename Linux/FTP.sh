@@ -5,9 +5,6 @@ configure_pureftpd() {
     # Install pure-ftpd
     sudo apt-get install pure-ftpd -y
     
-    # Restart pure-ftpd service
-    sudo systemctl restart pure-ftpd
-    
     # Create self-signed certificates
     sudo mkdir -p /etc/ssl/private
     sudo openssl req -x509 -nodes -days 7300 -newkey rsa:2048 -keyout /etc/ssl/private/pure-ftpd.pem -out /etc/ssl/private/pure-ftpd.pem
@@ -28,17 +25,12 @@ EOL
     # Restart pure-ftpd service
     sudo systemctl restart pure-ftpd
 
-    # Find IP with GUI way
-    sudo netstat -inpt | grep pure-ftpd | hostname -l
 }
 
 # Function to install and configure vsftpd
 configure_vsftpd() {
     # Install vsftpd
     sudo apt-get install vsftpd -y
-    
-    # Restart vsftpd service
-    sudo systemctl restart vsftpd
     
     # Create self-signed certificates
     sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/vsftpd.key -out /etc/ssl/certs/vsftpd.crt
