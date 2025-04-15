@@ -67,8 +67,8 @@ TLSEngine on
 TLSLog /var/log/proftpd/tls.log
 TLSProtocol TLSv1.2
 TLSRSACertificateFile /etc/ssl/private/proftpdCertificate.pem
-TSLRSACertificateKeyFile /etc/ssl/private/proftpdServerkey.pem
-TSLRequired no
+TLSRSACertificateKeyFile /etc/ssl/private/proftpdServerkey.pem
+TLSRequired no
 EOL
 
     # Restart proftpd service
