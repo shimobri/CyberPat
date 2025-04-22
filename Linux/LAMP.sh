@@ -35,8 +35,8 @@ configure_mysql() {
     sudo mysql_secure_installation <<EOF
 
 y
-secret_password
-secret_password
+1q2w3e4r5t!Q@W#E$R%T
+1q2w3e4r5t!Q@W#E$R%T
 y
 y
 y
