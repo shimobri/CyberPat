@@ -1,5 +1,11 @@
 #!/bin/bash
 
+touch script_log.txt
+log_message() {
+    " " >> "$script_log".txt 2>&1
+    "$1" >> "$script_log".txt 2>&1
+}
+
 configure_unattended_upgrades() {
     sudo apt-get install unattended-upgrades -y
     sudo dpkg-reconfigure --priority=low unattended-upgrades
@@ -7,9 +13,9 @@ configure_unattended_upgrades() {
 
 check_apt_directory() {
     echo "Checking for suspicious files in /etc/apt..."
-    for file in $(ls /etc/apt); do
+    for file in $([[ -e /etc/apt ]] || break); do
         if [[ "$file" != "sources.list" && "$file" != "trusted.gpg" && "$file" != "trusted.gpg.d" ]]; then
-            echo "Suspicious file found: $file"
+            log_message "Suspicious file found: $file"
         fi
     done
 }
@@ -136,7 +142,7 @@ set_file_permissions() {
 
 check_insmod_in_startup() {
     echo "Checking for insmod entries in startup scripts..."
-    grep -r "insmod" /etc/init.d /etc/rc.local /etc/profile /etc/bash.bashrc ~/.bashrc ~/.profile
+    log_message grep -r "insmod" /etc/init.d /etc/rc.local /etc/profile /etc/bash.bashrc ~/.bashrc ~/.profile
 }
 
 # Function to check and ensure /etc/modprobe.d/*.conf files are correctly configured
@@ -144,14 +150,14 @@ check_modprobe_conf() {
     echo "Checking /etc/modprobe.d/*.conf files..."
     for file in /etc/modprobe.d/*.conf; do
         echo "Checking $file..."
-        cat "$file"
+        log_message "$file contained within modprobe"
     done
 }
 
 # Function to check for insmod entries in /lib/modprobe.d/
 check_modprobe_lib() {
     echo "Checking for insmod entries in /lib/modprobe.d/..."
-    grep -r "insmod" /lib/modprobe.d/
+    log_message grep -r "insmod" /lib/modprobe.d/
 }
 
 # Function to ensure all module loading entries reside in /etc/modprobe.d/*.conf files
@@ -515,18 +521,6 @@ ensure_gpg_keys() {
 sudo apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv 7F0CEB10
 }
 
-# Function to ensure APT package manager repositories are configured
-ensure_apt_repositories() {
-    echo "Ensuring APT package manager repositories are configured..."
-    sudo apt-get update
-}
-
-# Function to ensure the system is updated with the latest security patches
-ensure_system_updated() {
-    echo "Ensuring the system is updated with the latest security patches..."
-    sudo apt-get upgrade -y
-}
-
 # Function to ensure automatic updates are enabled
 ensure_automatic_updates() {
     echo "Ensuring automatic updates are enabled..."
@@ -731,13 +725,13 @@ configure_var_log_audit
 
 # Check and report existence of the module
 check_module_existence
-report_results
+log_message report_results 
 
 # Repeat the process for freevxfs
 
 
 check_module_existence_freevxfs
-report_results_freevxfs
+log_message report_results_freevxfs 
 remove_media_files
 configure_ipv4
 configure_ipv6
