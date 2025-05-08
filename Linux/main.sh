@@ -92,7 +92,7 @@ delete_troll_apps() {
     )
     for app in "${troll_apps[@]}"; do
         echo "Removing $app..."
-        sudo apt-get purge --autoremove -y "$app"
+        sudo apt-get purge --autoremove "$app"
     done
 }
 
