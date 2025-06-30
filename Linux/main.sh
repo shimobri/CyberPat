@@ -138,6 +138,10 @@ set_file_permissions() {
     sudo chmod -R go-rwx /etc/hosts.deny
     sudo chmod -R go-w /etc/issue
     sudo chmod -R go-w /etc/motd
+    sudo chmod -R r-w /etc/passwd-
+    sudo chmod -R r-w /etc/shadow-
+    sudo chmod -R r-w /etc/group-
+    sudo chmod -R r-w /etc/gshadow-
 }
 
 check_insmod_in_startup() {
