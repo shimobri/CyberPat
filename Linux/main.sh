@@ -703,8 +703,6 @@ update_system
 configure_firewall
 configure_pam
 configure_login_defs
-purge_malware
-delete_troll_apps
 clear_crontab
 ensure_apt_repositories
 ensure_system_updated
@@ -764,3 +762,5 @@ disable_rsync
 disable_xinetd
 disable_x_window
 modprobe
+purge_malware
+delete_troll_apps
