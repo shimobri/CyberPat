@@ -47,11 +47,38 @@ auth    optional                        pam_cap.so
 EOL
 
     sudo tee /etc/pam.d/common-password <<EOL
-password    requisite           pam_pwquality.so retry=4 minlen=14 difok=3 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root
+password    requisite           pam_pwquality.so retry=3 minlen=14 difok=4 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root dictcheck=1 usercheck=1 enforcing=1
 password    [success=1 default=ignore]  pam_unix.so obscure use_authtok try_first_pass sha512 remember=5
 password    required            pam_permit.so
 # end of pam-auth-update config
 EOL
+
+    sudo tee /etc/security/faillock.conf <<EOL
+deny = 3
+fail_interval = 900
+unlock_time = 900
+even_deny_root
+root_unlock_time = 900
+EOL
+
+    sudo tee /etc/security/pwquality.conf <<EOL
+retry=3
+minlen=14
+difok=4
+dcredit=-1
+ucredit=-1
+lcredit=-1
+ocredit=-1
+minclass=3
+maxrepeat=2
+maxsequence=3
+gecoscheck
+enforce_for_root
+dictcheck=1
+usercheck=1
+enforcing=1
+EOL
+
 }
 
 # Function to configure login definitions
