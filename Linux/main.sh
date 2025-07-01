@@ -20,6 +20,155 @@ check_apt_directory() {
     done
 }
 
+configure_sysctl_conf() {
+    echo "Configuring /etc/sysctl.conf to CIS Ubuntu 22.04 Benchmark using Klaver recommendations..."
+    sudo tee /etc/sysctl.conf <<EOF
+# CIS Ubuntu 22.04 Benchmark: sysctl.conf hardened by Klaver
+# Kernel Parameters
+kernel.randomize_va_space = 2
+kernel.kptr_restrict = 2
+kernel.sysrq = 0
+kernel.dmesg_restrict = 1
+kernel.panic = 10
+kernel.panic_on_oops = 1
+
+# Network Parameters
+net.ipv4.ip_forward = 0
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.default.send_redirects = 0
+net.ipv4.conf.all.accept_source_route = 0
+net.ipv4.conf.default.accept_source_route = 0
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.default.accept_redirects = 0
+net.ipv4.conf.all.secure_redirects = 0
+net.ipv4.conf.default.secure_redirects = 0
+net.ipv4.conf.all.log_martians = 1
+net.ipv4.conf.default.log_martians = 1
+net.ipv4.icmp_echo_ignore_broadcasts = 1
+net.ipv4.icmp_ignore_bogus_error_responses = 1
+net.ipv4.conf.all.rp_filter = 1
+net.ipv4.conf.default.rp_filter = 1
+net.ipv4.tcp_syncookies = 1
+net.ipv6.conf.all.accept_ra = 0
+net.ipv6.conf.default.accept_ra = 0
+net.ipv6.conf.all.accept_redirects = 0
+net.ipv6.conf.default.accept_redirects = 0
+net.ipv6.conf.all.disable_ipv6 = 1
+net.ipv6.conf.default.disable_ipv6 = 1
+
+# Disable core dumps
+fs.suid_dumpable = 0
+EOF
+
+    sudo sysctl -p
+    log_message "Configured /etc/sysctl.conf using Klaver CIS recommendations."
+}
+
+# --- CIS Benchmark: /etc/resolv.conf ---
+configure_resolv_conf() {
+    echo "Configuring /etc/resolv.conf according to CIS Ubuntu 22.04 Benchmark..."
+    sudo tee /etc/resolv.conf <<EOF
+# CIS Ubuntu 22.04 Benchmark: Secure DNS configuration
+nameserver 1.1.1.1
+nameserver 8.8.8.8
+options timeout:2 attempts:3 rotate
+search localdomain
+EOF
+    sudo chown root:root /etc/resolv.conf
+    sudo chmod 644 /etc/resolv.conf
+    log_message "/etc/resolv.conf hardened per CIS."
+}
+
+# --- CIS Benchmark: /etc/hosts, /etc/host.conf, /etc/hosts.deny ---
+configure_hosts_files() {
+    echo "Configuring /etc/hosts, /etc/host.conf, and /etc/hosts.deny per CIS Ubuntu 22.04 Benchmark..."
+
+    # /etc/hosts
+    sudo tee /etc/hosts <<EOF
+127.0.0.1   localhost
+127.0.1.1   $(hostname)
+::1         localhost ip6-localhost ip6-loopback
+ff02::1     ip6-allnodes
+ff02::2     ip6-allrouters
+EOF
+    sudo chown root:root /etc/hosts
+    sudo chmod 644 /etc/hosts
+
+    # /etc/host.conf
+    sudo tee /etc/host.conf <<EOF
+order hosts,bind
+multi on
+nospoof on
+EOF
+    sudo chown root:root /etc/host.conf
+    sudo chmod 644 /etc/host.conf
+
+    # /etc/hosts.deny
+    sudo tee /etc/hosts.deny <<EOF
+# Hardened per CIS Ubuntu 22.04 Benchmark: Deny all by default
+ALL: ALL
+EOF
+    sudo chown root:root /etc/hosts.deny
+    sudo chmod 644 /etc/hosts.deny
+
+    log_message "Configured /etc/hosts, /etc/host.conf, /etc/hosts.deny."
+}
+
+# --- CIS Benchmark: /etc/ufw/sysctl.conf ---
+configure_ufw_sysctl_conf() {
+    echo "Configuring /etc/ufw/sysctl.conf for additional CIS compliance..."
+    sudo tee /etc/ufw/sysctl.conf <<EOF
+# CIS Hardened sysctl values for UFW
+net/ipv4/ip_forward=0
+net/ipv4/conf/all/send_redirects=0
+net/ipv4/conf/default/send_redirects=0
+net/ipv4/conf/all/accept_source_route=0
+net/ipv4/conf/default/accept_source_route=0
+net/ipv4/conf/all/accept_redirects=0
+net/ipv4/conf/default/accept_redirects=0
+net/ipv4/conf/all/secure_redirects=0
+net/ipv4/conf/default/secure_redirects=0
+net/ipv4/conf/all/log_martians=1
+net/ipv4/conf/default/log_martians=1
+net/ipv4/icmp_echo_ignore_broadcasts=1
+net/ipv4/icmp_ignore_bogus_error_responses=1
+net/ipv4/conf/all/rp_filter=1
+net/ipv4/conf/default/rp_filter=1
+net/ipv4/tcp_syncookies=1
+EOF
+    sudo chown root:root /etc/ufw/sysctl.conf
+    sudo chmod 644 /etc/ufw/sysctl.conf
+    log_message "Configured /etc/ufw/sysctl.conf."
+}
+
+# --- CIS Benchmark: ifconfig presence and status ---
+check_ifconfig() {
+    echo "Checking if ifconfig is present and showing network interfaces (CIS recommends ip over ifconfig)..."
+    if command -v ifconfig >/dev/null 2>&1; then
+        echo "ifconfig is installed. Output:"
+        ifconfig -a
+        log_message "ifconfig output: $(ifconfig -a)"
+    else
+        echo "ifconfig not found. Installing net-tools for transitional support."
+        sudo apt-get install -y net-tools
+        log_message "net-tools/ifconfig installed."
+    fi
+}
+
+# --- Download/Update WordPress (latest.tar.gz from wordpress.org) ---
+download_update_wordpress() {
+    echo "Checking and updating WordPress (CIS recommends prompt patching of web apps)..."
+    WP_DIR="/var/www/html/wordpress"
+    WP_TAR="/tmp/latest.tar.gz"
+    sudo mkdir -p "$WP_DIR"
+    curl -o "$WP_TAR" https://wordpress.org/latest.tar.gz
+    sudo tar -xzf "$WP_TAR" -C /var/www/html/
+    sudo chown -R www-data:www-data "$WP_DIR"
+    sudo chmod -R 755 "$WP_DIR"
+    rm "$WP_TAR"
+    log_message "WordPress updated from wordpress.org/latest.tar.gz."
+}
+
 update_system() {
     sudo apt-get update && sudo apt-get upgrade -y
 }
@@ -789,5 +938,11 @@ disable_rsync
 disable_xinetd
 disable_x_window
 modprobe
+configure_sysctl_conf
+configure_resolv_conf
+configure_hosts_files
+configure_ufw_sysctl_conf
+check_ifconfig
+download_update_wordpress
 purge_malware
 delete_troll_apps
