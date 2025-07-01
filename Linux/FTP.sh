@@ -27,9 +27,9 @@ if dpkg -l | grep -q pure-ftpd; then
         sudo mkdir -p /etc/pure-ftpd/conf
         echo "no" | sudo tee /etc/pure-ftpd/conf/AnonymousOnly
         echo "yes" | sudo tee /etc/pure-ftpd/conf/ChrootEveryone
-        echo "yes" | sudo tee /etc/pure-ftpd/conf/TLS
+        echo "2" | sudo tee /etc/pure-ftpd/conf/TLS
         echo "3" | sudo tee /etc/pure-ftpd/conf/MaxClientsPerIP
-        echo "no" | sudo tee /etc/pure-ftpd/conf/NoAnonymous
+        echo "yes" | sudo tee /etc/pure-ftpd/conf/NoAnonymous
         echo "yes" | sudo tee /etc/pure-ftpd/conf/VerboseLog
         echo "no" | sudo tee /etc/pure-ftpd/conf/AllowUserFXP
         echo "no" | sudo tee /etc/pure-ftpd/conf/AllowAnonymousFXP
@@ -40,6 +40,8 @@ if dpkg -l | grep -q pure-ftpd; then
         sudo systemctl restart pure-ftpd
         log_message "Pure-FTPD hardened and restarted."
     fi
+
+    sudo chmod 600 /etc/pure-ftpd/pure-ftpd.conf
     
     # Restart pure-ftpd service
     sudo systemctl restart pure-ftpd
@@ -66,6 +68,9 @@ local_enable=YES
 write_enable=NO
 chroot_local_user=YES
 allow_writeable_chroot=NO
+allow_anon_ssl=NO
+anon_upload_enable=NO
+anon_mkdir_write_enable=NO
 userlist_enable=YES
 userlist_file=/etc/vsftpd.user_list
 userlist_deny=NO
@@ -76,13 +81,14 @@ xferlog_std_format=YES
 dual_log_enable=YES
 pam_service_name=vsftpd
 ssl_enable=YES
-rsa_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
-rsa_private_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+rsa_cert_file=/etc/ssl/certs/vsftpd.conf
+rsa_private_key_file=/etc/ssl/private/vsftpd.key
 ssl_ciphers=HIGH
-ssl_tlsv1=YES
+ssl_tlsv1_1=YES
+ssl_tlsv1_2=YES
 ssl_sslv2=NO
 ssl_sslv3=NO
-require_ssl_reuse=NO
+require_ssl_reuse=YES
 force_local_data_ssl=YES
 force_local_logins_ssl=YES
 max_clients=10
@@ -115,6 +121,8 @@ TLSRSACertificateKeyFile /etc/ssl/private/proftpdServerkey.pem
 TLSRequired no
 EOL
 
+    sudo chmod 600 /etc/proftpd/tls.conf
+    
     if dpkg -l | grep -q proftpd; then
         log_message "Hardening ProFTPD configuration per CIS Benchmark..."
         sudo cp /etc/proftpd/proftpd.conf /etc/proftpd/proftpd.conf.bak.$(date +%F_%T)
