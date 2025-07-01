@@ -169,6 +169,12 @@ download_update_wordpress() {
     log_message "WordPress updated from wordpress.org/latest.tar.gz."
 }
 
+systemctl_setup() {
+    cp /etc/sysctl.conf /etc/sysctl.conf.bak
+    sudo wget https://github.com/klaver/sysctl/raw/refs/heads/master/sysctl.conf -O /etc/sysctl.conf
+    sudo systemctl restart
+}
+
 update_system() {
     sudo apt-get update && sudo apt-get upgrade -y
 }
@@ -940,6 +946,7 @@ disable_x_window
 modprobe
 configure_sysctl_conf
 configure_resolv_conf
+systemctl_setup
 configure_hosts_files
 configure_ufw_sysctl_conf
 check_ifconfig
