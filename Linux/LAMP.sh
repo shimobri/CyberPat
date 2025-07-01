@@ -19,6 +19,21 @@ TraceEnable Off
     Options -Indexes -Includes -FollowSymLinks
 </Directory>
 EOL
+
+    sudo tee /etc/apache2/apache2.conf <<EOL
+ServerSignature Off
+ServerTokens Prod
+Options -ExecCGI
+<Directory />
+    AllowOverride None
+    Order deny,allow
+    Deny from all
+    LimitRequestBody 102400
+    Options -Indexes -Includes -FollowSymLinks
+    ...
+</Directory>
+EOL
+
     sudo a2enconf security
     sudo systemctl restart apache2
     sudo ufw allow 'Apache Full'
@@ -43,6 +58,17 @@ y
 y
 EOF
 
+    sudo tee /etc/mysql/mysql.conf.d/mysqld.cnf <<EOF
+[mysqld]
+bind-address = 127.0.0.1
+skip-show-database
+EOF
+
+    sudo tee /etc/mysql/conf.d.mysql.cnf <<EOF
+[mysqld]
+local-infile=0
+EOF
+
     # Bind MySQL to localhost
     sudo sed -i 's/^bind-address.*/bind-address = 127.0.0.1/' /etc/mysql/mysql.conf.d/mysqld.cnf
 
@@ -58,8 +84,8 @@ EOF
 
 # Function to create a MySQL user with limited privileges
 create_mysql_user() {
-    local username=$1
-    local password=$2
+    local "wordpress"=$1
+    local "1q2w3e4r5t!Q@W#E\$R%T"=$2
     sudo mysql -e "CREATE USER '$username'@'localhost' IDENTIFIED BY '$password';"
     sudo mysql -e "GRANT SELECT, INSERT, UPDATE, DELETE ON *.* TO '$username'@'localhost';"
     sudo mysql -e "FLUSH PRIVILEGES;"
@@ -103,7 +129,15 @@ EOL
 # Function to install and configure PHP
 configure_php() {
     sudo apt-get update
+    sudo apt install phpX.X phpX.X-mysql libapache2-mod-phpX.X phpX.X-cli phpX.X-cgi phpX.X-gd
     sudo apt-get install php libapache2-mod-php php-mysql -y
+
+    sudo tee /etc/php/X.x/apache2/php.ini <<EOF
+expose_pfp = Off
+register_globals = Off
+file_uploads = Off
+EOF
+
     sudo systemctl restart apache2
     echo "PHP configuration applied successfully."
 }
