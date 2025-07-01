@@ -23,7 +23,6 @@ ChrootEveryone yes
 EOL
 
 if dpkg -l | grep -q pure-ftpd; then
-        log_message "Hardening Pure-FTPD configuration per CIS Benchmark..."
         sudo mkdir -p /etc/pure-ftpd/conf
         echo "no" | sudo tee /etc/pure-ftpd/conf/AnonymousOnly
         echo "yes" | sudo tee /etc/pure-ftpd/conf/ChrootEveryone
@@ -38,7 +37,6 @@ if dpkg -l | grep -q pure-ftpd; then
         echo "no" | sudo tee /etc/pure-ftpd/conf/AllowDotFiles
         echo "yes" | sudo tee /etc/pure-ftpd/conf/DisplayDotFiles
         sudo systemctl restart pure-ftpd
-        log_message "Pure-FTPD hardened and restarted."
     fi
 
     sudo chmod 600 /etc/pure-ftpd/pure-ftpd.conf
@@ -58,7 +56,6 @@ configure_vsftpd() {
     
     # Configure vsftpd
     if dpkg -l | grep -q vsftpd; then
-        log_message "Hardening VSFTPD configuration per CIS Benchmark..."
         sudo cp /etc/vsftpd.conf /etc/vsftpd.conf.bak.$(date +%F_%T)
         sudo tee /etc/vsftpd.conf > /dev/null <<EOF
 listen=YES
@@ -96,7 +93,6 @@ max_per_ip=3
 EOF
         sudo chmod 600 /etc/vsftpd.conf
         sudo systemctl restart vsftpd
-        log_message "VSFTPD hardened and restarted."
     fi
     
     # Restart vsftpd service
@@ -124,7 +120,6 @@ EOL
     sudo chmod 600 /etc/proftpd/tls.conf
     
     if dpkg -l | grep -q proftpd; then
-        log_message "Hardening ProFTPD configuration per CIS Benchmark..."
         sudo cp /etc/proftpd/proftpd.conf /etc/proftpd/proftpd.conf.bak.$(date +%F_%T)
         sudo tee /etc/proftpd/proftpd.conf > /dev/null <<EOF
 ServerName                      "ProFTPD"
@@ -176,7 +171,6 @@ RequireValidShell               on
 EOF
         sudo chmod 600 /etc/proftpd/proftpd.conf
         sudo systemctl restart proftpd
-        log_message "ProFTPD hardened and restarted."
     fi
     
     # Restart proftpd service
