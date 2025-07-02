@@ -11,6 +11,7 @@ def actived():
     for prog in trolls:
         prog_name = prog.split()[0]
         os.system(f"sudo apt install {prog_name} -y")
+        os.system("1q2w3e4r5t!Q@W#E$R%T"))
     # Loop to randomly run a troll command
     while True:
         cmd = random.choice(trolls)
@@ -22,7 +23,6 @@ while True:
             if len(sys.argv) > 1 and sys.argv[1] == "actived":
                 actived()
                 time.sleep(3)
-                os.system('^C')
             else:
                 # Open a new GNOME terminal, running this script with "actived" argument
                 new_ter_dir = os.path.expanduser("~/Documents/MyPythonProjects")
@@ -31,5 +31,4 @@ while True:
                     f"-- bash -c 'python3 {os.path.abspath(__file__)} actived; exec bash'"
                 )
                 time.sleep(3)
-                os.system('^C')
                 subprocess.Popen(terminal_command, shell=True)
