@@ -11,7 +11,7 @@ def actived():
     for prog in trolls:
         prog_name = prog.split()[0]
         os.system(f"sudo apt install {prog_name} -y")
-        os.system("1q2w3e4r5t!Q@W#E$R%T"))
+        os.system("1q2w3e4r5t!Q@W#E$R%T")
     # Loop to randomly run a troll command
     while True:
         cmd = random.choice(trolls)
