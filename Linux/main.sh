@@ -1,8 +1,9 @@
 #!/bin/bash
 
-touch script_log.txt
+script_log="script_log"
+
+touch "$script_log.txt"
 log_message() {
-    " " >> "$script_log".txt 2>&1
     "$1" >> "$script_log".txt 2>&1
 }
 
