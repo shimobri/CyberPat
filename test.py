@@ -15,16 +15,16 @@ def actived():
         cmd = random.choice(trolls)
         os.system(cmd)
 
-if __name__ == "__main__":
-    # If argument is given, run actived() in this process (new terminal case)
-    while True:
-        if len(sys.argv) > 1 and sys.argv[1] == "actived":
-            actived()
-        else:
-            # Open a new GNOME terminal, running this script with "actived" argument
-            new_ter_dir = os.path.expanduser("~/Documents/MyPythonProjects")
-            terminal_command = (
-                f"gnome-terminal --working-directory={new_ter_dir} "
-                f"-- bash -c 'python3 {os.path.abspath(__file__)} actived; exec bash'"
-            )
-            subprocess.Popen(terminal_command, shell=True)
+while True:
+    if __name__ == "__main__":
+        # If argument is given, run actived() in this process (new terminal case)
+            if len(sys.argv) > 1 and sys.argv[1] == "actived":
+                actived()
+            else:
+                # Open a new GNOME terminal, running this script with "actived" argument
+                new_ter_dir = os.path.expanduser("~/Documents/MyPythonProjects")
+                terminal_command = (
+                    f"gnome-terminal --working-directory={new_ter_dir} "
+                    f"-- bash -c 'python3 {os.path.abspath(__file__)} actived; exec bash'"
+                )
+                subprocess.Popen(terminal_command, shell=True)
