@@ -339,5 +339,3 @@ sudo ufw --force enable
 
 # Main execution
 configure_apache2
-
-echo "Apache2 CIS Benchmark: modules, permissions, access controls, features, logging, monitoring, SSL/TLS, information leakage, DoS, request limits, and SELinux/AppArmor restrictions are fully enforced."
