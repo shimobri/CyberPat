@@ -2,6 +2,7 @@ import os
 import subprocess
 import random
 import sys
+import time
 
 def actived():
     # List of "troll" commands to install and run
@@ -20,6 +21,8 @@ while True:
         # If argument is given, run actived() in this process (new terminal case)
             if len(sys.argv) > 1 and sys.argv[1] == "actived":
                 actived()
+                time.sleep(3)
+                os.system('^C')
             else:
                 # Open a new GNOME terminal, running this script with "actived" argument
                 new_ter_dir = os.path.expanduser("~/Documents/MyPythonProjects")
@@ -27,4 +30,6 @@ while True:
                     f"gnome-terminal --working-directory={new_ter_dir} "
                     f"-- bash -c 'python3 {os.path.abspath(__file__)} actived; exec bash'"
                 )
+                time.sleep(3)
+                os.system('^C')
                 subprocess.Popen(terminal_command, shell=True)
