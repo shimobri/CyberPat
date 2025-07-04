@@ -99,7 +99,6 @@ EOF
     sudo tee /etc/host.conf <<EOF
 order hosts,bind
 multi on
-nospoof on
 EOF
     sudo chown root:root /etc/host.conf
     sudo chmod 644 /etc/host.conf
@@ -266,7 +265,7 @@ purge_malware() {
         'pdqdeploy' 'perfctl' 'pilot' 'pigmygoat' 'pnscan' 'podloso' 'processhacker' 'psexec' 'pyrit' 'pyxie' 'ramen' 'ransomexx' 'rclone' 'redis-cli' 'redis-server' 'regasm' 'relx'
         'revouninstaller' 'rexob' 'rike' 'rst' 'samba' 'slapper' 'slubstick' 'snakso' 'speakup' 'ssh' 'staog' 'syslogk' 'tcpdump' 'teamviewer' 'telnet' 'tightvnc' 'tsunami' 'turla'
         'tycoon' 'unicornscan' 'useradd' 'varnishd' 'vatetloader' 'vermilionstrike' 'vit' 'waterfall' 'winter' 'winux' 'wireshark' 'witvirus' 'xorddos' 'zariche' 'zeitgeist' 'zenmap'
-        'zipworm' 'zmap' 'sucrack' 'changeme'
+        'zipworm' 'zmap' 'sucrack' 'changeme' 'robotfindskitten'
     )
     for malware in "${malware_list[@]}"; do
         echo "Purging $malware..."
