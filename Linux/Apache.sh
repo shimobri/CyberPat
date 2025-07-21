@@ -101,7 +101,7 @@ configure_apache_access_control() {
 <FilesMatch "^\.ht">
     Require all denied
 </FilesMatch>
-<FilesMatch "(^#.*#|\.(bak|config|dist|fla|inc|ini|log|psd|sh|sql|swp|tgz|tpl|yml|old|orig|save|swo|zip))$">
+<FilesMatch "(^#.*#|\.(bak|config|dist|fla|inc|ini|log|psd|sh|sql|swp|tgz|tpl|yml|old|orig|save|swo|zip|php))$">
     Require all denied
 </FilesMatch>
 EOL
