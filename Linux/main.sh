@@ -234,6 +234,8 @@ configure_firewall() {
     sudo ufw default deny incoming
     sudo ufw default allow outgoing
     sudo ufw allow ssh
+    sudo ufw allow https
+    sudo ufw deny http
     sudo ufw enable
     sudo ufw logging on
     sudo chmod 700 /var/log/ufw.log
