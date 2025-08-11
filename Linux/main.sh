@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -euo pipefail
+
 script_log="script_log"
 
 touch "$script_log.txt"
@@ -63,6 +65,53 @@ EOF
 
     sudo sysctl -p
     log_message "Configured /etc/sysctl.conf using Klaver CIS recommendations."
+}
+
+audit_tmp_dirs() {
+    for dir in /tmp /var/tmp; do
+        if [ -d "$dir" ]; then
+            owner=$(stat -c "%U" "$dir")
+            group=$(stat -c "%G" "$dir")
+            perms=$(stat -c "%a" "$dir")
+            if [ "$owner" != "root" ] || [ "$group" != "root" ]; then
+                echo "Fixing ownership: $dir"
+                chown root:root "$dir"
+            fi
+            if [ "$perms" != "1777" ]; then
+                echo "Setting permissions 1777 on $dir"
+                chmod 1777 "$dir"
+            fi
+        else
+            echo "Directory $dir does not exist!"
+        fi
+    done
+}
+
+# Remove SUID/SGID from world-writable files
+remove_special_bits_from_world_writable() {
+    echo "Checking world-writable files with SUID/SGID bits..."
+    find / -xdev -type f -perm -0002 \( -perm -4000 -o -perm -2000 \) -print 2>/dev/null | while read -r file; do
+        echo "Removing SUID/SGID from $file"
+        chmod u-s,g-s "$file"
+    done
+}
+
+# List SUID files for manual audit
+list_suid_files() {
+    echo "SUID files on system:"
+    find / -xdev -type f -perm -4000 -print 2>/dev/null
+}
+
+# List SGID files for manual audit
+list_sgid_files() {
+    echo "SGID files on system:"
+    find / -xdev -type f -perm -2000 -print 2>/dev/null
+}
+
+# List world-writable files for manual audit
+list_world_writable_files() {
+    echo "World-writable files on system:"
+    find / -xdev -type f -perm -0002 -print 2>/dev/null
 }
 
 # --- CIS Benchmark: /etc/resolv.conf ---
@@ -950,6 +999,11 @@ systemctl_setup
 configure_hosts_files
 configure_ufw_sysctl_conf
 check_ifconfig
+audit_tmp_dirs
+remove_special_bits_from_world_writable
+list_suid_files
+list_sgid_files
+list_world_writable_files
 download_update_wordpress
 purge_malware
 delete_troll_apps
