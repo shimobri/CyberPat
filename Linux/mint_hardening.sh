@@ -17,22 +17,22 @@ fi
 for PKG in mintwelcome mintinstall mintstick; do
     if dpkg-query -W -f='${Status}' $PKG 2>/dev/null | grep -q "installed"; then
         echo "Purging $PKG..."
-        sudo apt-get purge -y $PKG
+        sudo apt-get purge $PKG
     fi
 done
 
 # 3. Remove Flatpak and Snap (not CIS-standard, but Mint ships these by default)
-for PKG in flatpak; do
+for PKG in flatpak snap; do
     if dpkg-query -W -f='${Status}' $PKG 2>/dev/null | grep -q "installed"; then
         echo "Purging $PKG (containerized app risk)..."
-        sudo apt-get purge -y $PKG
+        sudo apt-get purge $PKG
     fi
 done
 
 # 5. Remove gufw (Mint's GUI firewall) if CLI firewall rules are enforced by main.sh
 if command -v gufw >/dev/null; then
     echo "Removing GUI firewall (gufw): CLI firewall enforced by main.sh"
-    sudo apt-get purge -y gufw
+    sudo apt-get purge gufw
 fi
 
 # 6. Disable Mint-specific telemetry, reporting, and system feedback
