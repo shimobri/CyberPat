@@ -22,7 +22,7 @@ for PKG in mintwelcome mintinstall mintstick; do
 done
 
 # 3. Remove Flatpak and Snap (not CIS-standard, but Mint ships these by default)
-for PKG in flatpak snap; do
+for PKG in flatpak snapd; do
     if dpkg-query -W -f='${Status}' $PKG 2>/dev/null | grep -q "installed"; then
         echo "Purging $PKG (containerized app risk)..."
         sudo apt-get purge $PKG
