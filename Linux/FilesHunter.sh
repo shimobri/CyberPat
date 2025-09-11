@@ -5,9 +5,7 @@
 
 OUTFILE="/home/Desktop/NonworkFiles.txt"
 sudo touch "$OUTFILE"
-sudo chmod 644 "$OUTFILE"
 
-echo "Non-work file scan started at $(date)" | sudo tee "$OUTFILE" > /dev/null
 
 # List of extensions to scan for
 EXTENSIONS=(
