@@ -925,7 +925,6 @@ update_system
 configure_firewall
 configure_pam
 configure_login_defs
-ensure_apt_repositories
 ensure_system_updated
 ensure_automatic_updates
 ensure_necessary_services 
