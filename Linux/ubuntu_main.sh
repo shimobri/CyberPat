@@ -335,17 +335,6 @@ delete_troll_apps() {
     done
 }
 
-clear_crontab() {
-    echo "Clearing crontab for all users..."
-    for user in $(cut -f1 -d: /etc/passwd); do
-        crontab -r -u "$user"
-    done
-    sudo rm -f /etc/cron.deny
-    sudo touch /etc/cron.allow
-    sudo chmod 600 /etc/cron.allow
-    sudo chown root:root /etc/cron.allow
-}
-
 fix_gpg_permissions() {
     echo "Fixing GPG keys directory permissions..."
     sudo chmod 700 /etc/apt/trusted.gpg.d
@@ -936,7 +925,6 @@ update_system
 configure_firewall
 configure_pam
 configure_login_defs
-clear_crontab
 ensure_apt_repositories
 ensure_system_updated
 ensure_automatic_updates
