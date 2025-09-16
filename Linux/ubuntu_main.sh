@@ -761,14 +761,6 @@ ensure_necessary_services() {
     sudo systemctl stop avahi-daemon
 }
 
-# Function to ensure services do not run as root unless necessary
-ensure_services_not_root() {
-    echo "Ensuring services do not run as root unless necessary..."
-    # Example: Ensure nginx runs as www-data
-    sudo sed -i 's/^user .*/user www-data;/' /etc/nginx/nginx.conf
-    sudo systemctl restart nginx
-}
-
 # Function to ensure only necessary client services are enabled
 ensure_necessary_client_services() {
     echo "Ensuring only necessary client services are enabled..."
@@ -927,7 +919,6 @@ configure_pam
 configure_login_defs
 ensure_automatic_updates
 ensure_necessary_services 
-ensure_services_not_root
 fix_gpg_permissions
 set_file_permissions
 configure_unattended_upgrades
