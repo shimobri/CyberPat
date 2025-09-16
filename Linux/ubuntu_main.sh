@@ -925,7 +925,6 @@ update_system
 configure_firewall
 configure_pam
 configure_login_defs
-ensure_system_updated
 ensure_automatic_updates
 ensure_necessary_services 
 ensure_services_not_root
