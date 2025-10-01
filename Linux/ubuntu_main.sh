@@ -238,7 +238,6 @@ configure_firewall() {
     sudo ufw deny http
     sudo ufw enable
     sudo ufw logging on
-    sudo chmod 700 /var/log/ufw.log
 }
 
 # Function to configure PAM
