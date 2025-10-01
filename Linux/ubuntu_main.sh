@@ -353,7 +353,7 @@ set_file_permissions() {
     sudo chmod -R go-rwx /etc/shadow-
     sudo chmod -R go-rwx /etc/group-
     sudo chmod -R go-rwx /etc/passwd-
-    sudo chmod -R go-rwx /etc/securetty
+    sudo chmod -R go-rwx /etc/security
     sudo chmod -R go-rwx /etc/sysctl.conf
     sudo chmod -R go-rwx /etc/hosts.allow
     sudo chmod -R go-rwx /etc/hosts.deny
