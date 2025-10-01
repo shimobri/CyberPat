@@ -358,7 +358,6 @@ set_file_permissions() {
     sudo chmod -R go-rwx /etc/hosts.allow
     sudo chmod -R go-rwx /etc/hosts.deny
     sudo chmod -R go-w /etc/issue
-    sudo chmod -R go-w /etc/motd
     sudo chmod -R u-w /etc/passwd-
     sudo chmod -R u-w /etc/shadow-
     sudo chmod -R u-w /etc/group-
@@ -707,14 +706,6 @@ restrict_core_dumps() {
     sudo sysctl -p
 }
 
-# Function to configure /etc/motd
-configure_motd() {
-    echo "Configuring /etc/motd..."
-    sudo tee /etc/motd <<EOL
-Authorized uses only. All activity may be monitored and reported.
-EOL
-}
-
 # Function to configure /etc/issue
 configure_issue() {
     echo "Configuring /etc/issue..."
@@ -949,7 +940,6 @@ configure_ipv6
 configure_bootloader_password
 configure_ptrace_scope
 restrict_core_dumps
-configure_motd
 configure_issue
 configure_issue_net
 ensure_package_manager_repositories
