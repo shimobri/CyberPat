@@ -373,7 +373,7 @@ check_insmod_in_startup() {
 check_modprobe_conf() {
     echo "Checking /etc/modprobe.d/*.conf files..."
     for file in /etc/modprobe.d/*.conf; do
-        echo "Checking $file..."
+        log_message "Checking $file..."
         log_message "$file contained within modprobe"
     done
 }
