@@ -497,7 +497,7 @@ configure_tmp() {
     echo "Configuring /tmp..."
     sudo mkdir -p /tmp
     sudo chmod 1777 /tmp
-    sudo mount -o remount,nodev,nosuid,noexec /tmp
+    #sudo mount -o remount,nodev,nosuid,noexec /tmp
     echo "tmpfs /tmp tmpfs defaults,nodev,nosuid,noexec 0 0" | sudo tee -a /etc/fstab
 }
 
