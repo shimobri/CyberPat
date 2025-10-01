@@ -369,38 +369,6 @@ check_insmod_in_startup() {
     log_message grep -r "insmod" /etc/init.d /etc/rc.local /etc/profile /etc/bash.bashrc ~/.bashrc ~/.profile
 }
 
-# Function to check and ensure /etc/modprobe.d/*.conf files are correctly configured
-check_modprobe_conf() {
-    echo "Checking /etc/modprobe.d/*.conf files..."
-    for file in /etc/modprobe.d/*.conf; do
-        log_message "Checking $file..."
-        log_message "$file contained within modprobe"
-    done
-}
-
-# Function to check for insmod entries in /lib/modprobe.d/
-check_modprobe_lib() {
-    echo "Checking for insmod entries in /lib/modprobe.d/..."
-    log_message grep -r "insmod" /lib/modprobe.d/
-}
-
-# Function to ensure all module loading entries reside in /etc/modprobe.d/*.conf files
-ensure_modprobe_conf() {
-    echo "Ensuring all module loading entries reside in /etc/modprobe.d/*.conf files..."
-    for dir in /lib/modprobe.d/; do
-        for file in "$dir"*.conf; do
-            echo "Moving $file to /etc/modprobe.d/"
-            sudo mv "$file" /etc/modprobe.d/
-        done
-    done
-}
-
-# Function to ensure the preferred way to load modules is with modprobe
-ensure_modprobe_usage() {
-    echo "Ensuring the preferred way to load modules is with modprobe..."
-    echo "alias insmod modprobe" | sudo tee -a /etc/modprobe.d/aliases.conf
-}
-
 # Function to check module loadable status
 module_loadable_chk() {
     # Check if the module is currently loadable
@@ -522,16 +490,7 @@ report_results_freevxfs() {
 }
 
 # Function to configure kernel module files
-configure_kernel_module_files() {
-    # Check and ensure /etc/modprobe.d/*.conf files are correctly configured
-    check_modprobe_conf
 
-    # Ensure all module loading entries reside in /etc/modprobe.d/*.conf files
-    ensure_modprobe_conf
-
-    # Ensure the preferred way to load modules is with modprobe
-    ensure_modprobe_usage
-}
 
 # Function to configure /tmp
 configure_tmp() {
@@ -913,7 +872,6 @@ fix_gpg_permissions
 set_file_permissions
 configure_unattended_upgrades
 check_apt_directory
-configure_kernel_module_files
 configure_tmp
 configure_dev_shm
 configure_home
