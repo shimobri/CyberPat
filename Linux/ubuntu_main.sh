@@ -402,22 +402,6 @@ module_deny_chk() {
     fi
 }
 
-# Function to check if the module exists on the system
-check_module_existence() {
-    for l_mdir in $l_mpath; do
-        if [ -d "$l_mdir/$l_mndir" ] && [ -n "$(ls -A "$l_mdir"/"$l_mndir")" ]; then
-            l_output3="$l_output3\n - \"$l_mdir\""
-            [ "$l_dl" != "y" ] && module_deny_chk
-            if [ "$l_mdir" = "/lib/modules/$(uname -r)/kernel/$l_mtype" ]; then
-                module_loadable_chk
-                module_loaded_chk
-            fi
-        else
-            l_output="$l_output\n - module: \"$l_mname\" doesn't exist in \"$l_mdir\""
-        fi
-    done
-}
-
 # Function to report results
 report_results() {
     [ -n "$l_output3" ] && echo -e "\n\n -- INFO --\n - module: \"$l_mname\" exists in:$l_output3"
@@ -886,7 +870,6 @@ check_apt_directory
 
 
 # Check and report existence of the module
-check_module_existence
 log_message report_results 
 
 # Repeat the process for freevxfs
