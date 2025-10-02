@@ -829,9 +829,10 @@ check_apt_directory
 
 
 
-echo "pass bug..."
+
 configure_ipv4
 configure_ipv6
+echo "Above tested and work - Oct1"
 configure_bootloader_password
 configure_ptrace_scope
 restrict_core_dumps
