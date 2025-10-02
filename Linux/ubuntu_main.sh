@@ -497,7 +497,7 @@ configure_tmp() {
     echo "Configuring /tmp..."
     sudo mkdir -p /tmp
     sudo chmod 1777 /tmp
-    #sudo mount -o remount,nodev,nosuid,noexec /tmp
+    sudo mount -o remount,nodev,nosuid,noexec /tmp
     echo "tmpfs /tmp tmpfs defaults,nodev,nosuid,noexec 0 0" | sudo tee -a /etc/fstab
 }
 
@@ -872,13 +872,15 @@ fix_gpg_permissions
 set_file_permissions
 configure_unattended_upgrades
 check_apt_directory
-configure_tmp
-configure_dev_shm
-configure_home
-configure_var
-configure_var_tmp
-configure_var_log
-configure_var_log_audit
+
+#Bugged
+# configure_tmp
+# configure_dev_shm
+# configure_home
+# configure_var
+# configure_var_tmp
+# configure_var_log
+# configure_var_log_audit
 
 # Unset output variables
 
