@@ -402,16 +402,6 @@ module_deny_chk() {
     fi
 }
 
-# Function to report results
-report_results() {
-    [ -n "$l_output3" ] && echo -e "\n\n -- INFO --\n - module: \"$l_mname\" exists in:$l_output3"
-    if [ -z "$l_output2" ]; then
-        echo -e "\n- Audit Result:\n ** PASS **\n$l_output\n"
-    else
-        echo -e "\n- Audit Result:\n ** FAIL **\n - Reason(s) for audit failure:\n$l_output2\n"
-        [ -n "$l_output" ] && echo -e "\n- Correctly set:\n$l_output\n"
-    fi
-}
 
 # Function to check module loadable status for freevxfs
 module_loadable_chk_freevxfs() {
@@ -867,10 +857,6 @@ check_apt_directory
 # configure_var_log_audit
 
 # Unset output variables
-
-
-# Check and report existence of the module
-log_message report_results 
 
 # Repeat the process for freevxfs
 
