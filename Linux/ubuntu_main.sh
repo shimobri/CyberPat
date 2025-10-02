@@ -510,8 +510,8 @@ SEARCH_DIR="/"
 LOG_FILE="/var/log/dele ted_media_files.log"
 
 # Function to find and delete mp3 and mp4 files
-remove_media_files() {
-    find "$SEARCH_DIR" -type f \( -iname "*.mp3" -o -iname "*.mp4" \) -print -delete | tee -a "$LOG_FILE"
+log_media_files() {
+    sudo find "$SEARCH_DIR" -type f \( -iname "*.mp3" -o -iname "*.mp4" \) -print | tee -a "$LOG_FILE"
 }
 
 configure_ipv4() {
@@ -838,7 +838,7 @@ check_apt_directory
 
 
 
-remove_media_files
+log_media_files
 configure_ipv4
 configure_ipv6
 configure_bootloader_password
