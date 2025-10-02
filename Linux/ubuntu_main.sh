@@ -839,6 +839,7 @@ check_apt_directory
 
 
 log_media_files
+echo "pass log media files..."
 configure_ipv4
 configure_ipv6
 configure_bootloader_password
