@@ -504,15 +504,6 @@ configure_var_log_audit() {
 }
 
 # Directory to start the search
-SEARCH_DIR="/"
-
-# Log file to record deleted files
-LOG_FILE="/var/log/dele ted_media_files.log"
-
-# Function to find and delete mp3 and mp4 files
-log_media_files() {
-    sudo find "$SEARCH_DIR" -type f \( -iname "*.mp3" -o -iname "*.mp4" \) -print | tee -a "$LOG_FILE"
-}
 
 configure_ipv4() {
     echo "Configuring IPv4 settings..."
@@ -838,8 +829,7 @@ check_apt_directory
 
 
 
-log_media_files
-echo "pass log media files..."
+echo "pass bug..."
 configure_ipv4
 configure_ipv6
 configure_bootloader_password
