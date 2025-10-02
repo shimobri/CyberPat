@@ -586,9 +586,11 @@ configure_ipv6() {
 
 configure_bootloader_password() {
     echo "Configuring Bootloader password..."
+    sudo su
     sudo grub-mkpasswd-pbkdf2 | tee /boot/grub/grub.cfg
     sudo sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="quiet"/GRUB_CMDLINE_LINUX_DEFAULT="quiet console=tty0 console=ttyS0,115200n8"/g' /etc/default/grub
-    sudo grub2-mkconfig -o /boot/grub2/grub.cfg
+    sudo grub2-mkconfig -o /boot/grub/grub.cfg
+    echo "exit"
 }
 
 # Function to configure ptrace scope
