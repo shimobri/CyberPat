@@ -438,32 +438,6 @@ module_deny_chk_freevxfs() {
     fi
 }
 
-# Function to check if the freevxfs module exists on the system
-check_module_existence_freevxfs() {
-    for l_mdir in $l_mpath; do
-        if [ -d "$l_mdir/$l_mndir" ] && [ -n "$(ls -A "$l_mdir"/"$l_mndir")" ]; then
-            l_output3="$l_output3\n - \"$l_mdir\""
-            [ "$l_dl" != "y" ] && module_deny_chk_freevxfs
-            if [ "$l_mdir" = "/lib/modules/$(uname -r)/kernel/$l_mtype" ]; then
-                module_loadable_chk_freevxfs
-                module_loaded_chk_freevxfs
-            fi
-        else
-            l_output="$l_output\n - module: \"$l_mname\" doesn't exist in \"$l_mdir\""
-        fi
-    done
-}
-
-# Function to report results for freevxfs
-report_results_freevxfs() {
-    [ -n "$l_output3" ] && echo -e "\n\n -- INFO --\n - module: \"$l_mname\" exists in:$l_output3"
-    if [ -z "$l_output2" ]; then
-        echo -e "\n- Audit Result:\n ** PASS **\n$l_output\n"
-    else
-        echo -e "\n- Audit Result:\n ** FAIL **\n - Reason(s) for audit failure:\n$l_output2\n"
-        [ -n "$l_output" ] && echo -e "\n- Correctly set:\n$l_output\n"
-    fi
-}
 
 # Function to configure kernel module files
 
@@ -863,8 +837,7 @@ check_apt_directory
 # Repeat the process for freevxfs
 
 
-check_module_existence_freevxfs
-log_message report_results_freevxfs 
+
 remove_media_files
 configure_ipv4
 configure_ipv6
