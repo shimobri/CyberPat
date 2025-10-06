@@ -478,7 +478,7 @@ sudo chage --maxdays 15 --mindays 7 --warndays 7 --inactive 30 root
 
 # 5.3.1.2 Ensure all user last password change is in the past
 for user in $(cut -d: -f1 /etc/shadow); do
-  sudo chage --lastday $(date +%s) "$user"
+  sudo chage --lastday " $(date +%s) /""$user"/" "
 done
 
 # 5.3.2.1 Ensure root is only UID 0 account
@@ -743,17 +743,17 @@ find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -print | tee -a "$script_l
 ########################################
 
 log_message "7.2.1: Ensuring accounts use shadowed passwords..."
-awk -F: '($2 != "x") {print $1}' /etc/passwd | while read user; do
+awk -F: '($2 != "x") {print $1}' /etc/passwd | while read -r -r user; do
     log_message "User $user does not use shadowed password"
 done
 
 log_message "7.2.2: Ensuring /etc/shadow password fields are not empty..."
-awk -F: '($2 == "" ) {print $1}' /etc/shadow | while read user; do
+awk -F: '($2 == "" ) {print $1}' /etc/shadow | while read -r -r user; do
     log_message "User $user has empty password field in /etc/shadow"
 done
 
 log_message "7.2.3: Ensuring all groups in /etc/passwd exist in /etc/group..."
-awk -F: '{print $4}' /etc/passwd | while read group; do
+awk -F: '{print $4}' /etc/passwd | while read -r -r group; do
     if ! grep -q "^$group:" /etc/group; then
         log_message "Group $group referenced in /etc/passwd does not exist in /etc/group"
     fi
@@ -765,26 +765,26 @@ if [ "$(awk -F: '/^shadow:/ {print $4}' /etc/group)" != "" ]; then
 fi
 
 log_message "7.2.5: Ensuring no duplicated UIDs, GIDs, usernames, groupnames..."
-awk -F: '{print $3}' /etc/passwd | sort | uniq -d | while read uid; do
+awk -F: '{print $3}' /etc/passwd | sort | uniq -d | while read -r uid; do
     log_message "Duplicate UID found: $uid"
 done
-awk -F: '{print $3}' /etc/group | sort | uniq -d | while read gid; do
+awk -F: '{print $3}' /etc/group | sort | uniq -d | while read -r gid; do
     log_message "Duplicate GID found: $gid"
 done
-awk -F: '{print $1}' /etc/passwd | sort | uniq -d | while read user; do
+awk -F: '{print $1}' /etc/passwd | sort | uniq -d | while read -r user; do
     log_message "Duplicate username found: $user"
 done
-awk -F: '{print $1}' /etc/group | sort | uniq -d | while read group; do
+awk -F: '{print $1}' /etc/group | sort | uniq -d | while read -r group; do
     log_message "Duplicate groupname found: $group"
 done
 
 log_message "7.2.6: Ensuring interactive user home directories are configured..."
-awk -F: '($3 >= 1000 && $7 !~ /(nologin|false)/) {print $6}' /etc/passwd | while read home; do
+awk -F: '($3 >= 1000 && $7 !~ /(nologin|false)/) {print $6}' /etc/passwd | while read -r home; do
     if [ ! -d "$home" ]; then
         log_message "Home directory $home does not exist"
     else
         sudo chmod 750 "$home"
-        sudo chown $(basename "$home"):"$(basename "$home")" "$home"
+        sudo chown " $(basename "$home"):"$(basename "$home")" /""$home"/" "
     fi
 done
 
