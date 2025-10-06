@@ -521,3 +521,190 @@ echo "TMOUT=900" | sudo tee -a /etc/profile
 echo "umask 027" | sudo tee -a /etc/profile
 
 echo "CIS Linux Mint 22 Section 5 access control hardening complete."
+
+#!/bin/bash
+
+# CIS Linux Mint 22 Benchmark Section 6: Logging, Auditing, Integrity
+# Usage: Run as root after previous hardening scripts.
+
+set -euo pipefail
+
+########################################
+# 6.1 System Logging
+########################################
+
+echo "Ensuring systemd-journald service is enabled and active..."
+sudo systemctl enable systemd-journald
+sudo systemctl start systemd-journald
+
+echo "Configuring systemd-journald log rotation and access..."
+sudo sed -i '/^.*SystemMaxUse/d' /etc/systemd/journald.conf
+sudo sed -i '/^.*SystemKeepFree/d' /etc/systemd/journald.conf
+sudo sed -i '/^.*MaxRetentionSec/d' /etc/systemd/journald.conf
+echo "SystemMaxUse=500M" | sudo tee -a /etc/systemd/journald.conf
+echo "SystemKeepFree=100M" | sudo tee -a /etc/systemd/journald.conf
+echo "MaxRetentionSec=1month" | sudo tee -a /etc/systemd/journald.conf
+
+echo "Configuring journald options (Compress, Storage)..."
+sudo sed -i '/^.*Compress/d' /etc/systemd/journald.conf
+sudo sed -i '/^.*Storage/d' /etc/systemd/journald.conf
+echo "Compress=yes" | sudo tee -a /etc/systemd/journald.conf
+echo "Storage=persistent" | sudo tee -a /etc/systemd/journald.conf
+
+echo "Disabling ForwardToSyslog in journald..."
+sudo sed -i '/^.*ForwardToSyslog/d' /etc/systemd/journald.conf
+echo "ForwardToSyslog=no" | sudo tee -a /etc/systemd/journald.conf
+
+echo "Ensuring systemd-journal-remote is installed..."
+sudo apt-get install -y systemd-journal-remote
+
+echo "Ensuring systemd-journal-upload is enabled and active, authentication configured..."
+sudo systemctl enable systemd-journal-upload
+sudo systemctl start systemd-journal-upload
+sudo sed -i '/^.*UploadAuthentication/d' /etc/systemd/journal-upload.conf
+echo "UploadAuthentication=yes" | sudo tee -a /etc/systemd/journal-upload.conf
+
+echo "Ensuring systemd-journal-remote service is NOT enabled..."
+sudo systemctl disable systemd-journal-remote
+sudo systemctl stop systemd-journal-remote
+
+echo "Setting log file and directory permissions..."
+sudo find /var/log -type f -exec chmod 600 {} \;
+sudo find /var/log -type d -exec chmod 700 {} \;
+sudo chown -R root:root /var/log
+
+########################################
+# 6.2 System Auditing
+########################################
+
+echo "Ensuring auditd package is installed..."
+sudo apt-get install -y auditd audispd-plugins
+
+echo "Enabling and starting auditd service..."
+sudo systemctl enable auditd
+sudo systemctl start auditd
+
+echo "Ensuring audit for processes before auditd is enabled..."
+sudo sed -i '/^GRUB_CMDLINE_LINUX/ s/"$/ audit=1"/' /etc/default/grub
+sudo update-grub
+
+echo "Configuring audit_backlog_limit..."
+sudo sed -i '/^GRUB_CMDLINE_LINUX/ s/"$/ audit_backlog_limit=8192"/' /etc/default/grub
+sudo update-grub
+
+echo "Configuring audit log storage and retention..."
+sudo sed -i '/^max_log_file =/d' /etc/audit/auditd.conf
+sudo sed -i '/^max_log_file_action =/d' /etc/audit/auditd.conf
+sudo sed -i '/^space_left_action =/d' /etc/audit/auditd.conf
+sudo sed -i '/^admin_space_left_action =/d' /etc/audit/auditd.conf
+sudo sed -i '/^action_mail_acct =/d' /etc/audit/auditd.conf
+echo "max_log_file = 50" | sudo tee -a /etc/audit/auditd.conf
+echo "max_log_file_action = HALT" | sudo tee -a /etc/audit/auditd.conf
+echo "space_left_action = email" | sudo tee -a /etc/audit/auditd.conf
+echo "admin_space_left_action = halt" | sudo tee -a /etc/audit/auditd.conf
+echo "action_mail_acct = root" | sudo tee -a /etc/audit/auditd.conf
+
+echo "Setting audit log file permissions..."
+sudo find /var/log/audit -type f -exec chmod 600 {} \;
+sudo find /var/log/audit -type d -exec chmod 700 {} \;
+sudo chown -R root:root /var/log/audit
+
+echo "Configuring audit rules..."
+sudo tee /etc/audit/rules.d/cis.rules >/dev/null <<'EOF'
+# Collect changes to sudoers
+-w /etc/sudoers -p wa -k scope
+-w /etc/sudoers.d/ -p wa -k scope
+
+# Log actions by another user
+-a always,exit -F arch=b64 -S execve -C uid!=euid -k actions
+-a always,exit -F arch=b32 -S execve -C uid!=euid -k actions
+
+# Log changes to log files, date/time, network environment
+-w /var/log/sudo.log -p wa -k logins
+-w /etc/adjtime -p wa -k time-change
+-w /etc/passwd -p wa -k user-change
+-w /etc/group -p wa -k group-change
+-w /etc/shadow -p wa -k shadow-change
+-w /etc/gshadow -p wa -k gshadow-change
+-w /etc/audit/ -p wa -k auditconf
+
+# Log use of privileged commands
+-a always,exit -F path=/usr/bin/sudo -F perm=x -k sudo
+-a always,exit -F path=/bin/su -F perm=x -k su
+
+# Log unsuccessful file access attempts
+-a always,exit -F arch=b64 -S open,openat,creat,truncate,ftruncate -F exit=-EACCES -k unsuccessful
+-a always,exit -F arch=b32 -S open,openat,creat,truncate,ftruncate -F exit=-EACCES -k unsuccessful
+
+# Log events that modify user/group info
+-w /etc/passwd -p wa -k user-group
+-w /etc/group -p wa -k user-group
+-w /etc/shadow -p wa -k user-group
+-w /etc/gshadow -p wa -k user-group
+
+# Log DAC permission modification
+-a always,exit -F arch=b64 -S chmod,chown,fchmod,fchown -k perm-mod
+-a always,exit -F arch=b32 -S chmod,chown,fchmod,fchown -k perm-mod
+
+# Log successful file system mount
+-a always,exit -F arch=b64 -S mount -k mount
+-a always,exit -F arch=b32 -S mount -k mount
+
+# Log session initiation, login/logout
+-w /var/run/utmp -p wa -k session
+-w /var/log/wtmp -p wa -k session
+-w /var/log/btmp -p wa -k session
+
+# Log file deletion by users
+-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=4294967295 -k delete
+-a always,exit -F arch=b32 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=4294967295 -k delete
+
+# Log MAC modification
+-w /etc/selinux/ -p wa -k mac-policy
+
+# Log use of chcon/setfacl/chacl/usermod
+-a always,exit -F path=/usr/bin/chcon -F perm=x -k mac-mod
+-a always,exit -F path=/usr/bin/setfacl -F perm=x -k mac-mod
+-a always,exit -F path=/usr/bin/chacl -F perm=x -k mac-mod
+-a always,exit -F path=/usr/sbin/usermod -F perm=x -k mac-mod
+
+# Log kernel module loading/unloading/modification
+-w /sbin/insmod -p x -k modules
+-w /sbin/rmmod -p x -k modules
+-w /sbin/modprobe -p x -k modules
+
+# Ensure audit config is immutable
+-e 2
+EOF
+
+sudo augenrules --load
+sudo systemctl restart auditd
+
+echo "Validating audit config is loaded and matches on-disk config..."
+diff <(auditctl -l) <(cat /etc/audit/audit.rules) || echo "WARNING: Audit config mismatch" >> script_log.txt
+
+########################################
+# 6.3 Integrity Checking
+########################################
+
+echo "Ensuring AIDE is installed..."
+sudo apt-get install -y aide
+
+echo "Initializing AIDE database..."
+sudo aideinit
+
+echo "Setting up regular AIDE checks..."
+sudo tee /etc/cron.daily/aide_check >/dev/null <<'EOF'
+#!/bin/bash
+/usr/bin/aide.wrapper --check
+EOF
+sudo chmod 700 /etc/cron.daily/aide_check
+
+echo "Protecting integrity of audit tools with cryptographic hashes..."
+for tool in /usr/sbin/auditctl /usr/sbin/auditd /usr/bin/aide /usr/sbin/ausearch /usr/sbin/aureport; do
+  sha256sum "$tool" >> /etc/audit/audit_tool_hashes.sha256
+done
+sudo chmod 600 /etc/audit/audit_tool_hashes.sha256
+sudo chown root:root /etc/audit/audit_tool_hashes.sha256
+
+echo "CIS Linux Mint 22 Section 6 logging, auditing, and integrity hardening complete."
