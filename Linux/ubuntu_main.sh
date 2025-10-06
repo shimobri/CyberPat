@@ -3,39 +3,38 @@
 set -euo pipefail
 
 script_log="script_log"
-
-touch "$script_log.txt"
+touch "${script_log}.txt"
 log_message() {
-    "$1" >> "$script_log".txt 2>&1
+    printf "%s\n" "$1" >> "${script_log}.txt"
 }
 
 configure_unattended_upgrades() {
-    sudo apt-get install unattended-upgrades -y
-    sudo dpkg-reconfigure --priority=low unattended-upgrades
+    apt-get install unattended-upgrades -y
+    dpkg-reconfigure --priority=low unattended-upgrades
 }
 
 check_apt_directory() {
-    echo "Checking for suspicious files in /etc/apt..."
-    for file in $([[ -e /etc/apt ]] || break); do
-        if [[ "$file" != "sources.list" && "$file" != "trusted.gpg" && "$file" != "trusted.gpg.d" ]]; then
-            log_message "Suspicious file found: $file"
-        fi
-    done
+    printf "Checking for suspicious files in /etc/apt...\n"
+    if [[ -d /etc/apt ]]; then
+        for file in /etc/apt/*; do
+            fname="$(basename "$file")"
+            if [[ "$fname" != "sources.list" && "$fname" != "trusted.gpg" && "$fname" != "trusted.gpg.d" ]]; then
+                log_message "Suspicious file found: $fname"
+            fi
+        done
+    fi
 }
 
 configure_sysctl_conf() {
-    echo "Configuring /etc/sysctl.conf to CIS Ubuntu 22.04 Benchmark using Klaver recommendations..."
-    sudo tee /etc/sysctl.conf <<EOF
+    printf "Configuring /etc/sysctl.conf to CIS Ubuntu 22.04 Benchmark using Klaver recommendations...\n"
+    cat > /etc/sysctl.conf <<EOF
 # CIS Ubuntu 22.04 Benchmark: sysctl.conf hardened by Klaver
-# Kernel Parameters
 kernel.randomize_va_space = 2
 kernel.kptr_restrict = 2
 kernel.sysrq = 0
 kernel.dmesg_restrict = 1
 kernel.panic = 10
 kernel.panic_on_oops = 1
-
-# Network Parameters
 net.ipv4.ip_forward = 0
 net.ipv4.conf.all.send_redirects = 0
 net.ipv4.conf.default.send_redirects = 0
@@ -58,115 +57,101 @@ net.ipv6.conf.all.accept_redirects = 0
 net.ipv6.conf.default.accept_redirects = 0
 net.ipv6.conf.all.disable_ipv6 = 1
 net.ipv6.conf.default.disable_ipv6 = 1
-
-# Disable core dumps
 fs.suid_dumpable = 0
 EOF
-
-    sudo sysctl -p
+    sysctl -p
     log_message "Configured /etc/sysctl.conf using Klaver CIS recommendations."
 }
 
 audit_tmp_dirs() {
     for dir in /tmp /var/tmp; do
-        if [ -d "$dir" ]; then
+        if [[ -d "$dir" ]]; then
             owner=$(stat -c "%U" "$dir")
             group=$(stat -c "%G" "$dir")
             perms=$(stat -c "%a" "$dir")
-            if [ "$owner" != "root" ] || [ "$group" != "root" ]; then
-                echo "Fixing ownership: $dir"
+            if [[ "$owner" != "root" ]] || [[ "$group" != "root" ]]; then
+                printf "Fixing ownership: %s\n" "$dir"
                 chown root:root "$dir"
             fi
-            if [ "$perms" != "1777" ]; then
-                echo "Setting permissions 1777 on $dir"
+            if [[ "$perms" != "1777" ]]; then
+                printf "Setting permissions 1777 on %s\n" "$dir"
                 chmod 1777 "$dir"
             fi
         else
-            echo "Directory $dir does not exist!"
+            printf "Directory %s does not exist!\n" "$dir"
         fi
     done
 }
 
-# Remove SUID/SGID from world-writable files
 remove_special_bits_from_world_writable() {
-    echo "Checking world-writable files with SUID/SGID bits..."
-    find / -xdev -type f -perm -0002 \( -perm -4000 -o -perm -2000 \) -print 2>/dev/null | while read -r file; do
-        echo "Removing SUID/SGID from $file"
+    printf "Checking world-writable files with SUID/SGID bits...\n"
+    find / -xdev -type f -perm -0002 \( -perm -4000 -o -perm -2000 \) -print 2>/dev/null | while IFS= read -r file; do
+        printf "Removing SUID/SGID from %s\n" "$file"
         chmod u-s,g-s "$file"
     done
 }
 
-# List SUID files for manual audit
 list_suid_files() {
-    echo "SUID files on system:"
+    printf "SUID files on system:\n"
     find / -xdev -type f -perm -4000 -print 2>/dev/null
 }
 
-# List SGID files for manual audit
 list_sgid_files() {
-    echo "SGID files on system:"
+    printf "SGID files on system:\n"
     find / -xdev -type f -perm -2000 -print 2>/dev/null
 }
 
-# List world-writable files for manual audit
 list_world_writable_files() {
-    echo "World-writable files on system:"
+    printf "World-writable files on system:\n"
     find / -xdev -type f -perm -0002 -print 2>/dev/null
 }
 
-# --- CIS Benchmark: /etc/resolv.conf ---
 configure_resolv_conf() {
-    echo "Configuring /etc/resolv.conf according to CIS Ubuntu 22.04 Benchmark..."
-    sudo tee /etc/resolv.conf <<EOF
+    printf "Configuring /etc/resolv.conf according to CIS Ubuntu 22.04 Benchmark...\n"
+    cat > /etc/resolv.conf <<EOF
 # CIS Ubuntu 22.04 Benchmark: Secure DNS configuration
 nameserver 1.1.1.1
 nameserver 8.8.8.8
 options timeout:2 attempts:3 rotate
 search localdomain
 EOF
-    sudo chown root:root /etc/resolv.conf
-    sudo chmod 644 /etc/resolv.conf
+    chown root:root /etc/resolv.conf
+    chmod 644 /etc/resolv.conf
     log_message "/etc/resolv.conf hardened per CIS."
 }
 
-# --- CIS Benchmark: /etc/hosts, /etc/host.conf, /etc/hosts.deny ---
 configure_hosts_files() {
-    echo "Configuring /etc/hosts, /etc/host.conf, and /etc/hosts.deny per CIS Ubuntu 22.04 Benchmark..."
-
-    # /etc/hosts
-    sudo tee /etc/hosts <<EOF
+    printf "Configuring /etc/hosts, /etc/host.conf, and /etc/hosts.deny per CIS Ubuntu 22.04 Benchmark...\n"
+    cat > /etc/hosts <<EOF
 127.0.0.1   localhost
 127.0.1.1   $(hostname)
 ::1         localhost ip6-localhost ip6-loopback
 ff02::1     ip6-allnodes
 ff02::2     ip6-allrouters
 EOF
-    sudo chown root:root /etc/hosts
-    sudo chmod 644 /etc/hosts
+    chown root:root /etc/hosts
+    chmod 644 /etc/hosts
 
-    # /etc/host.conf
-    sudo tee /etc/host.conf <<EOF
+    cat > /etc/host.conf <<EOF
 order hosts,bind
 multi on
 EOF
-    sudo chown root:root /etc/host.conf
-    sudo chmod 644 /etc/host.conf
+    chown root:root /etc/host.conf
+    chmod 644 /etc/host.conf
 
-    # /etc/hosts.deny
-    sudo tee /etc/hosts.deny <<EOF
+    cat > /etc/hosts.deny <<EOF
 # Hardened per CIS Ubuntu 22.04 Benchmark: Deny all by default
 ALL: ALL
 EOF
-    sudo chown root:root /etc/hosts.deny
-    sudo chmod 644 /etc/hosts.deny
+    chown root:root /etc/hosts.deny
+    chmod 644 /etc/hosts.deny
 
     log_message "Configured /etc/hosts, /etc/host.conf, /etc/hosts.deny."
 }
 
-# --- CIS Benchmark: /etc/ufw/sysctl.conf ---
 configure_ufw_sysctl_conf() {
-    echo "Configuring /etc/ufw/sysctl.conf for additional CIS compliance..."
-    sudo tee /etc/ufw/sysctl.conf <<EOF
+    printf "Configuring /etc/ufw/sysctl.conf for additional CIS compliance...\n"
+    cat > /etc/ufw/sysctl.conf <<EOF
 # CIS Hardened sysctl values for UFW
 net/ipv4/ip_forward=0
 net/ipv4/conf/all/send_redirects=0
@@ -185,64 +170,60 @@ net/ipv4/conf/all/rp_filter=1
 net/ipv4/conf/default/rp_filter=1
 net/ipv4/tcp_syncookies=1
 EOF
-    sudo chown root:root /etc/ufw/sysctl.conf
-    sudo chmod 644 /etc/ufw/sysctl.conf
+    chown root:root /etc/ufw/sysctl.conf
+    chmod 644 /etc/ufw/sysctl.conf
     log_message "Configured /etc/ufw/sysctl.conf."
 }
 
-# --- CIS Benchmark: ifconfig presence and status ---
 check_ifconfig() {
-    echo "Checking if ifconfig is present and showing network interfaces (CIS recommends ip over ifconfig)..."
+    printf "Checking if ifconfig is present and showing network interfaces (CIS recommends ip over ifconfig)...\n"
     if command -v ifconfig >/dev/null 2>&1; then
-        echo "ifconfig is installed. Output:"
+        printf "ifconfig is installed. Output:\n"
         ifconfig -a
         log_message "ifconfig output: $(ifconfig -a)"
     else
-        echo "ifconfig not found. Installing net-tools for transitional support."
-        sudo apt-get install -y net-tools
+        printf "ifconfig not found. Installing net-tools for transitional support.\n"
+        apt-get install -y net-tools
         log_message "net-tools/ifconfig installed."
     fi
 }
 
-# --- Download/Update WordPress (latest.tar.gz from wordpress.org) ---
 download_update_wordpress() {
-    echo "Checking and updating WordPress (CIS recommends prompt patching of web apps)..."
+    printf "Checking and updating WordPress (CIS recommends prompt patching of web apps)...\n"
     WP_DIR="/var/www/html/wordpress"
     WP_TAR="/tmp/latest.tar.gz"
-    sudo mkdir -p "$WP_DIR"
+    mkdir -p "$WP_DIR"
     curl -o "$WP_TAR" https://wordpress.org/latest.tar.gz
-    sudo tar -xzf "$WP_TAR" -C /var/www/html/
-    sudo chown -R www-data:www-data "$WP_DIR"
-    sudo chmod -R 755 "$WP_DIR"
-    rm "$WP_TAR"
+    tar -xzf "$WP_TAR" -C /var/www/html/
+    chown -R www-data:www-data "$WP_DIR"
+    chmod -R 755 "$WP_DIR"
+    rm -f "$WP_TAR"
     log_message "WordPress updated from wordpress.org/latest.tar.gz."
 }
 
 systemctl_setup() {
     cp /etc/sysctl.conf /etc/sysctl.conf.bak
-    sudo wget https://github.com/klaver/sysctl/raw/refs/heads/master/sysctl.conf -O /etc/sysctl.conf
-    sudo systemctl restart
+    wget https://github.com/klaver/sysctl/raw/refs/heads/master/sysctl.conf -O /etc/sysctl.conf
+    systemctl restart systemd-sysctl || true
 }
 
 update_system() {
-    sudo apt-get update && sudo apt-get upgrade -y
+    apt-get update && apt-get upgrade -y
 }
 
-# Function to configure UFW firewall
 configure_firewall() {
-    sudo apt-get install ufw -y
-    sudo ufw default deny incoming
-    sudo ufw default allow outgoing
-    sudo ufw allow ssh
-    sudo ufw allow https
-    sudo ufw deny http
-    sudo ufw enable
-    sudo ufw logging on
+    apt-get install ufw -y
+    ufw default deny incoming
+    ufw default allow outgoing
+    ufw allow ssh
+    ufw allow https
+    ufw deny http
+    ufw enable
+    ufw logging on
 }
 
-# Function to configure PAM
 configure_pam() {
-    sudo tee /etc/pam.d/common-auth <<EOL
+    cat > /etc/pam.d/common-auth <<'EOL'
 auth    required                        pam_tally2.so onerr=fail deny=5 unlock_time=900
 auth    requisite                       pam_faillock.so audit deny=3 unlock_time=900 even_deny_root_account
 auth    [success=1 default=ignore]      pam_unix.so
@@ -251,8 +232,8 @@ auth    required                        pam_permit.so
 auth    optional                        pam_cap.so
 EOL
 
-    sudo tee /etc/pam.d/common-password <<EOL
-password    requisite            pam_pwquality.so retry=3 minlen=14 difok=4 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root dictcheck=1 usercheck=1 enforcing=1
+    cat > /etc/pam.d/common-password <<'EOL'
+password    requisite            pam_pwquality.so retry=3 minlen=14 difok=4 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root dictcheck=1
 password    [success=1 default=ignore]  pam_unix.so obscure use_authtok try_first_pass sha512 remember=7 shadow
 password    required            pam_permit.so
 password    requisite            pam_deny.so            
@@ -260,7 +241,7 @@ password    requisite            pam_pwhistory.so remember=7 enforce_for_root
 # end of pam-auth-update config
 EOL
 
-    sudo tee /etc/security/faillock.conf <<EOL
+    cat > /etc/security/faillock.conf <<EOL
 deny = 3
 fail_interval = 900
 unlock_time = 900
@@ -268,7 +249,7 @@ even_deny_root
 root_unlock_time = 900
 EOL
 
-    sudo tee /etc/security/pwquality.conf <<EOL
+    cat > /etc/security/pwquality.conf <<EOL
 retry=3
 minlen=14
 difok=4
@@ -285,12 +266,10 @@ dictcheck=1
 usercheck=1
 enforcing=1
 EOL
-
 }
 
-# Function to configure login definitions
 configure_login_defs() {
-    sudo tee /etc/login.defs <<EOL
+    cat > /etc/login.defs <<EOL
 PASS_MAX_DAYS   15
 PASS_MIN_DAYS   7
 PASS_MIN_LEN    12
@@ -304,505 +283,288 @@ ENCRYPT_METHOD  SHA512
 EOL
 }
 
-# Function to purge malware and prohibited software
 purge_malware() {
     local malware_list=(
-        'xz-utils' 'pvpgn' 'unworkable' 'netcat-openbsd' 'apache2' '42' '4g8' 'adfind' 'adm' 'advancedipscanner' 'advancedrun' 'adore' 'aidra' 'autofs' 'aisleriot' 'aircrack' 'alaeda'
-        'amap' 'angryipscanner' 'anydesk' 'arches' 'atera' 'asyncrat' 'autohotkey' 'backproxy' 'badbunny' 'binom' 'bliss' 'boldmove' 'brundle' 'bukowski' 'caveat' 'ccleaner' 'cephei'
-        'cheese' 'cloudsnooper' 'cobaltstrike' 'coin' 'connectwise' 'crack' 'deluge' 'deluge-gtk' 'devnull' 'discord' 'dmitry' 'effusion' 'energymech' 'ettercap' 'ettermap' 'evilgnome'
-        'ezuri' 'fcrackzip' 'firejail' 'gafgyt' 'gameconqueror' 'goldeneye' 'gonnacry' 'handofthief' 'hashcat' 'hasher' 'hotrat' 'hping' 'hummingbad' 'hydra' 'icedid' 'icecast'
-        'icecast2' 'icefire' 'iodine' 'iodine_client' 'iobitdriverbooster' 'iobitunlocker' 'john' 'kaiten' 'keygen' 'kinsing' 'kork' 'kryptina' 'lacrimae' 'lazagne' 'lcrack' 'lightaidra'
-        'lilocked' 'linuxdarlloz' 'linuxencoder' 'linuxlupper' 'linuxmillen' 'linuxremaiten' 'linuxlion' 'logkeys' 'luabot' 'mallox' 'manaplus' 'masscan' 'mayhem' 'medusa' 'megasync'
-        'memcached' 'mighty' 'mimikatz' 'mirai' 'mozi' 'netcat' 'netcat-traditional' 'netpass' 'nessus' 'newaidra' 'nginx' 'nikto' 'nmap' 'nyadr-op' 'nuxbee' 'ophcrack' 'p0f' 'pchunter'
-        'pdqdeploy' 'perfctl' 'pilot' 'pigmygoat' 'pnscan' 'podloso' 'processhacker' 'psexec' 'pyrit' 'pyxie' 'ramen' 'ransomexx' 'rclone' 'redis-cli' 'redis-server' 'regasm' 'relx'
-        'revouninstaller' 'rexob' 'rike' 'rst' 'samba' 'slapper' 'slubstick' 'snakso' 'speakup' 'ssh' 'staog' 'syslogk' 'tcpdump' 'teamviewer' 'telnet' 'tightvnc' 'tsunami' 'turla'
-        'tycoon' 'unicornscan' 'useradd' 'varnishd' 'vatetloader' 'vermilionstrike' 'vit' 'waterfall' 'winter' 'winux' 'wireshark' 'witvirus' 'xorddos' 'zariche' 'zeitgeist' 'zenmap'
-        'zipworm' 'zmap' 'sucrack' 'changeme' 'robotfindskitten'
+        xz-utils pvpgn unworkable netcat-openbsd apache2 42 4g8 adfind adm advancedipscanner advancedrun adore aidra autofs aisleriot aircrack alaeda
+        amap angryipscanner anydesk arches atera asyncrat autohotkey backproxy badbunny binom bliss boldmove brundle bukowski caveat ccleaner cephei
+        cheese cloudsnooper cobaltstrike coin connectwise crack deluge deluge-gtk devnull discord dmitry effusion energymech ettercap ettermap evilgnome
+        ezuri fcrackzip firejail gafgyt gameconqueror goldeneye gonnacry handofthief hashcat hasher hotrat hping hummingbad hydra icedid icecast
+        icecast2 icefire iodine iodine_client iobitdriverbooster iobitunlocker john kaiten keygen kinsing kork kryptina lacrimae lazagne lcrack lightaidra
+        lilocked linuxdarlloz linuxencoder linuxlupper linuxmillen linuxremaiten linuxlion logkeys luabot mallox manaplus masscan mayhem medusa megasync
+        memcached mighty mimikatz mirai mozi netcat netcat-traditional netpass nessus newaidra nginx nikto nmap nyadr-op nuxbee ophcrack p0f pchunter
+        pdqdeploy perfctl pilot pigmygoat pnscan podloso processhacker psexec pyrit pyxie ramen ransomexx rclone redis-cli redis-server regasm relx
+        revouninstaller rexob rike rst samba slapper slubstick snakso speakup ssh staog syslogk tcpdump teamviewer telnet tightvnc tsunami turla
+        tycoon unicornscan useradd varnishd vatetloader vermilionstrike vit waterfall winter winux wireshark witvirus xorddos zariche zeitgeist zenmap
+        zipworm zmap sucrack changeme robotfindskitten
     )
     for malware in "${malware_list[@]}"; do
-        echo "Purging $malware..."
-        sudo apt-get purge --autoremove "$malware"
+        printf "Purging %s...\n" "$malware"
+        apt-get purge --autoremove -y "$malware" || true
     done
 }
 
-# Function to delete non-work-related or troll applications
 delete_troll_apps() {
-    local troll_apps=(
-        'sl' 'oneko' 'cowsay' 'fortune' 'toilet' 'cmatrix' 'nyancat' 'xeyes' 'kde-games' 'bb' 'fortune-mod'
-    )
+    local troll_apps=(sl oneko cowsay fortune toilet cmatrix nyancat xeyes kde-games bb fortune-mod)
     for app in "${troll_apps[@]}"; do
-        echo "Removing $app..."
-        sudo apt-get purge --autoremove "$app"
+        printf "Removing %s...\n" "$app"
+        apt-get purge --autoremove -y "$app" || true
     done
 }
 
 fix_gpg_permissions() {
-    echo "Fixing GPG keys directory permissions..."
-    sudo chmod 700 /etc/apt/trusted.gpg.d
+    printf "Fixing GPG keys directory permissions...\n"
+    chmod 700 /etc/apt/trusted.gpg.d
 }
 
 set_file_permissions() {
-    echo "Setting file permissions according to CIS Benchmark..."
-    sudo chmod -R go-rwx /etc/cron.d
-    sudo chmod -R go-rwx /etc/cron.daily
-    sudo chmod -R go-rwx /etc/cron.hourly
-    sudo chmod -R go-rwx /etc/cron.monthly
-    sudo chmod -R go-rwx /etc/cron.weekly
-    sudo chmod -R go-wx /etc/crontab
-    sudo chmod -R go-rwx /etc/ssh/ssh_config
-    sudo chmod -R go-rwx /etc/ssh/sshd_config
-    sudo chmod -R go-rwx /etc/gshadow-
-    sudo chmod -R go-rwx /etc/shadow-
-    sudo chmod -R go-rwx /etc/group-
-    sudo chmod -R go-rwx /etc/passwd-
-    sudo chmod -R go-rwx /etc/security
-    sudo chmod -R go-rwx /etc/sysctl.conf
-    sudo chmod -R go-rwx /etc/hosts.allow
-    sudo chmod -R go-rwx /etc/hosts.deny
-    sudo chmod -R go-w /etc/issue
-    sudo chmod -R u-w /etc/passwd-
-    sudo chmod -R u-w /etc/shadow-
-    sudo chmod -R u-w /etc/group-
-    sudo chmod -R u-w /etc/gshadow-
+    printf "Setting file permissions according to CIS Benchmark...\n"
+    chmod -R go-rwx /etc/cron.d
+    chmod -R go-rwx /etc/cron.daily
+    chmod -R go-rwx /etc/cron.hourly
+    chmod -R go-rwx /etc/cron.monthly
+    chmod -R go-rwx /etc/cron.weekly
+    chmod go-wx /etc/crontab
+    chmod go-rwx /etc/ssh/ssh_config
+    chmod go-rwx /etc/ssh/sshd_config
+    chmod go-rwx /etc/gshadow-
+    chmod go-rwx /etc/shadow-
+    chmod go-rwx /etc/group-
+    chmod go-rwx /etc/passwd-
+    chmod -R go-rwx /etc/security
+    chmod go-rwx /etc/sysctl.conf
+    chmod go-rwx /etc/hosts.allow
+    chmod go-rwx /etc/hosts.deny
+    chmod go-w /etc/issue
+    chmod u-w /etc/passwd-
+    chmod u-w /etc/shadow-
+    chmod u-w /etc/group-
+    chmod u-w /etc/gshadow-
 }
 
 check_insmod_in_startup() {
-    echo "Checking for insmod entries in startup scripts..."
-    log_message grep -r "insmod" /etc/init.d /etc/rc.local /etc/profile /etc/bash.bashrc ~/.bashrc ~/.profile
+    printf "Checking for insmod entries in startup scripts...\n"
+    grep -r "insmod" /etc/init.d /etc/rc.local /etc/profile /etc/bash.bashrc ~/.bashrc ~/.profile >> "${script_log}.txt" 2>/dev/null || true
 }
-
-# Function to check module loadable status
-module_loadable_chk() {
-    # Check if the module is currently loadable
-    l_loadable="$(modprobe -n -v "$l_mname")"
-    [ "$(wc -l <<< "$l_loadable")" -gt "1" ] && l_loadable="$(grep -P -- "(^\h*install|\b$l_mname)\b" <<< "$l_loadable")"
-    if grep -Pq -- '^\h*install \/bin\/(true|false)' <<< "$l_loadable"; then
-        l_output="$l_output\n - module: \"$l_mname\" is not loadable: \"$l_loadable\""
-    else
-        l_output2="$l_output2\n - module: \"$l_mname\" is loadable: \"$l_loadable\""
-    fi
-}
-
-# Function to check module loaded status
-module_loaded_chk() {
-    # Check if the module is currently loaded
-    if ! lsmod | grep "$l_mname" > /dev/null 2>&1; then
-        l_output="$l_output\n - module: \"$l_mname\" is not loaded"
-    else
-        l_output2="$l_output2\n - module: \"$l_mname\" is loaded"
-    fi
-}
-
-# Function to check module deny list status
-module_deny_chk() {
-    # Check if the module is deny listed
-    l_dl="y"
-    if modprobe --showconfig | grep -Pq -- '^\h*blacklist\h+'"$l_mpname"'\b'; then
-        l_output="$l_output\n - module: \"$l_mname\" is deny listed in: \"$(grep -Pls -- "^\h*blacklist\h+$l_mname\b" "$l_searchloc")\""
-    else
-        l_output2="$l_output2\n - module: \"$l_mname\" is not deny listed"
-    fi
-}
-
-
-# Function to check module loadable status for freevxfs
-module_loadable_chk_freevxfs() {
-    # Check if the module is currently loadable
-    l_loadable="$(modprobe -n -v "$l_mname")"
-    [ "$(wc -l <<< "$l_loadable")" -gt "1" ] && l_loadable="$(grep -P -- "(^\h*install|\b$l_mname)\b" <<< "$l_loadable")"
-    if grep -Pq -- '^\h*install \/bin\/(true|false)' <<< "$l_loadable"; then
-        l_output="$l_output\n - module: \"$l_mname\" is not loadable: \"$l_loadable\""
-    else
-        l_output2="$l_output2\n - module: \"$l_mname\" is loadable: \"$l_loadable\""
-    fi
-}
-
-# Function to check module loaded status for freevxfs
-module_loaded_chk_freevxfs() {
-    # Check if the module is currently loaded
-    if ! lsmod | grep "$l_mname" > /dev/null 2>&1; then
-        l_output="$l_output\n - module: \"$l_mname\" is not loaded"
-    else
-        l_output2="$l_output2\n - module: \"$l_mname\" is loaded"
-    fi
-}
-
-# Function to check module deny list status for freevxfs
-module_deny_chk_freevxfs() {
-    # Check if the module is deny listed
-    l_dl="y"
-    if modprobe --showconfig | grep -Pq -- '^\h*blacklist\h+'"$l_mpname"'\b'; then
-        l_output="$l_output\n - module: \"$l_mname\" is deny listed in: \"$(grep -Pls -- "^\h*blacklist\h+$l_mname\b" "$l_searchloc")\""
-    else
-        l_output2="$l_output2\n - module: \"$l_mname\" is not deny listed"
-    fi
-}
-
-
-# Function to configure kernel module files
-
-
-# Function to configure /tmp
-configure_tmp() {
-    echo "Configuring /tmp..."
-    sudo mkdir -p /tmp
-    sudo chmod 1777 /tmp
-    sudo mount -o remount,nodev,nosuid,noexec /tmp
-    echo "tmpfs /tmp tmpfs defaults,nodev,nosuid,noexec 0 0" | sudo tee -a /etc/fstab
-}
-
-# Function to configure /dev/shm
-configure_dev_shm() {
-    echo "Configuring /dev/shm..."
-    sudo mount -o remount,nodev,nosuid,noexec /dev/shm
-    echo "tmpfs /dev/shm tmpfs defaults,nodev,nosuid,noexec 0 0" | sudo tee -a /etc/fstab
-}
-
-# Function to configure /home
-configure_home() {
-    echo "Configuring /home..."
-    sudo mkdir -p /home
-    sudo chmod 755 /home
-    sudo mount -o remount,nodev /home
-    echo "/dev/sdX /home ext4 defaults,nodev 0 2" | sudo tee -a /etc/fstab
-}
-
-# Function to configure /var
-configure_var() {
-    echo "Configuring /var..."
-    sudo mkdir -p /var
-    sudo chmod 755 /var
-    sudo mount -o remount,nodev /var
-    echo "/dev/sdX /var ext4 defaults,nodev 0 2" | sudo tee -a /etc/fstab
-}
-
-# Function to configure /var/tmp
-configure_var_tmp() {
-    echo "Configuring /var/tmp..."
-    sudo mkdir -p /var/tmp
-    sudo chmod 1777 /var/tmp
-    sudo mount -o remount,nodev,nosuid,noexec /var/tmp
-    echo "tmpfs /var/tmp tmpfs defaults,nodev,nosuid,noexec 0 0" | sudo tee -a /etc/fstab
-}
-
-# Function to configure /var/log
-configure_var_log() {
-    echo "Configuring /var/log..."
-    sudo mkdir -p /var/log
-    sudo chmod 755 /var/log
-    sudo mount -o remount,nodev /var/log
-    echo "/dev/sdX /var/log ext4 defaults,nodev 0 2" | sudo tee -a /etc/fstab
-}
-
-# Function to configure /var/log/audit
-configure_var_log_audit() {
-    echo "Configuring /var/log/audit..."
-    sudo mkdir -p /var/log/audit
-    sudo chmod 755 /var/log/audit
-    sudo mount -o remount,nodev /var/log/audit
-    echo "/dev/sdX /var/log/audit ext4 defaults,nodev 0 2" | sudo tee -a /etc/fstab
-}
-
-# Directory to start the search
 
 configure_ipv4() {
-    echo "Configuring IPv4 settings..."
-    
-    # Ensure IP forwarding is disabled
-    sudo sysctl -w net.ipv4.ip_forward=0
-    sudo sed -i 's/^net.ipv4.ip_forward.*/net.ipv4.ip_forward = 0/' /etc/sysctl.conf
-    
-    # Ensure packet redirect sending is disabled
-    sudo sysctl -w net.ipv4.conf.all.send_redirects=0
-    sudo sysctl -w net.ipv4.conf.default.send_redirects=0
-    sudo sed -i 's/^net.ipv4.conf.all.send_redirects.*/net.ipv4.conf.all.send_redirects = 0/' /etc/sysctl.conf
-    sudo sed -i 's/^net.ipv4.conf.default.send_redirects.*/net.ipv4.conf.default.send_redirects = 0/' /etc/sysctl.conf
-    
-    # Ensure source routed packets are not accepted
-    sudo sysctl -w net.ipv4.conf.all.accept_source_route=0
-    sudo sysctl -w net.ipv4.conf.default.accept_source_route=0
-    sudo sed -i 's/^net.ipv4.conf.all.accept_source_route.*/net.ipv4.conf.all.accept_source_route = 0/' /etc/sysctl.conf
-    sudo sed -i 's/^net.ipv4.conf.default.accept_source_route.*/net.ipv4.conf.default.accept_source_route = 0/' /etc/sysctl.conf
-    
-    # Ensure ICMP redirects are not accepted
-    sudo sysctl -w net.ipv4.conf.all.accept_redirects=0
-    sudo sysctl -w net.ipv4.conf.default.accept_redirects=0
-    sudo sed -i 's/^net.ipv4.conf.all.accept_redirects.*/net.ipv4.conf.all.accept_redirects = 0/' /etc/sysctl.conf
-    sudo sed -i 's/^net.ipv4.conf.default.accept_redirects.*/net.ipv4.conf.default.accept_redirects = 0/' /etc/sysctl.conf
-    
-    # Ensure secure ICMP redirects are not accepted
-    sudo sysctl -w net.ipv4.conf.all.secure_redirects=0
-    sudo sysctl -w net.ipv4.conf.default.secure_redirects=0
-    sudo sed -i 's/^net.ipv4.conf.all.secure_redirects.*/net.ipv4.conf.all.secure_redirects = 0/' /etc/sysctl.conf
-    sudo sed -i 's/^net.ipv4.conf.default.secure_redirects.*/net.ipv4.conf.default.secure_redirects = 0/' /etc/sysctl.conf
-    
-    # Ensure suspicious packets are logged
-    sudo sysctl -w net.ipv4.conf.all.log_martians=1
-    sudo sysctl -w net.ipv4.conf.default.log_martians=1
-    sudo sed -i 's/^net.ipv4.conf.all.log_martians.*/net.ipv4.conf.all.log_martians = 1/' /etc/sysctl.conf
-    sudo sed -i 's/^net.ipv4.conf.default.log_martians.*/net.ipv4.conf.default.log_martians = 1/' /etc/sysctl.conf
-    
-    # Ensure broadcast ICMP requests are ignored
-    sudo sysctl -w net.ipv4.icmp_echo_ignore_broadcasts=1
-    sudo sed -i 's/^net.ipv4.icmp_echo_ignore_broadcasts.*/net.ipv4.icmp_echo_ignore_broadcasts = 1/' /etc/sysctl.conf
-    
-    # Ensure bogus ICMP responses are ignored
-    sudo sysctl -w net.ipv4.icmp_ignore_bogus_error_responses=1
-    sudo sed -i 's/^net.ipv4.icmp_ignore_bogus_error_responses.*/net.ipv4.icmp_ignore_bogus_error_responses = 1/' /etc/sysctl.conf
-    
-    # Ensure Reverse Path Filtering is enabled
-    sudo sysctl -w net.ipv4.conf.all.rp_filter=1
-    sudo sysctl -w net.ipv4.conf.default.rp_filter=1
-    sudo sed -i 's/^net.ipv4.conf.all.rp_filter.*/net.ipv4.conf.all.rp_filter = 1/' /etc/sysctl.conf
-    sudo sed -i 's/^net.ipv4.conf.default.rp_filter.*/net.ipv4.conf.default.rp_filter = 1/' /etc/sysctl.conf
-    
-    # Ensure TCP SYN Cookies is enabled
-    sudo sysctl -w net.ipv4.tcp_syncookies=1
-    sudo sed -i 's/^net.ipv4.tcp_syncookies.*/net.ipv4.tcp_syncookies = 1/' /etc/sysctl.conf
+    printf "Configuring IPv4 settings...\n"
+    sysctl -w net.ipv4.ip_forward=0
+    sed -i 's/^net.ipv4.ip_forward.*/net.ipv4.ip_forward = 0/' /etc/sysctl.conf
+    sysctl -w net.ipv4.conf.all.send_redirects=0
+    sysctl -w net.ipv4.conf.default.send_redirects=0
+    sed -i 's/^net.ipv4.conf.all.send_redirects.*/net.ipv4.conf.all.send_redirects = 0/' /etc/sysctl.conf
+    sed -i 's/^net.ipv4.conf.default.send_redirects.*/net.ipv4.conf.default.send_redirects = 0/' /etc/sysctl.conf
+    sysctl -w net.ipv4.conf.all.accept_source_route=0
+    sysctl -w net.ipv4.conf.default.accept_source_route=0
+    sed -i 's/^net.ipv4.conf.all.accept_source_route.*/net.ipv4.conf.all.accept_source_route = 0/' /etc/sysctl.conf
+    sed -i 's/^net.ipv4.conf.default.accept_source_route.*/net.ipv4.conf.default.accept_source_route = 0/' /etc/sysctl.conf
+    sysctl -w net.ipv4.conf.all.accept_redirects=0
+    sysctl -w net.ipv4.conf.default.accept_redirects=0
+    sed -i 's/^net.ipv4.conf.all.accept_redirects.*/net.ipv4.conf.all.accept_redirects = 0/' /etc/sysctl.conf
+    sed -i 's/^net.ipv4.conf.default.accept_redirects.*/net.ipv4.conf.default.accept_redirects = 0/' /etc/sysctl.conf
+    sysctl -w net.ipv4.conf.all.secure_redirects=0
+    sysctl -w net.ipv4.conf.default.secure_redirects=0
+    sed -i 's/^net.ipv4.conf.all.secure_redirects.*/net.ipv4.conf.all.secure_redirects = 0/' /etc/sysctl.conf
+    sed -i 's/^net.ipv4.conf.default.secure_redirects.*/net.ipv4.conf.default.secure_redirects = 0/' /etc/sysctl.conf
+    sysctl -w net.ipv4.conf.all.log_martians=1
+    sysctl -w net.ipv4.conf.default.log_martians=1
+    sed -i 's/^net.ipv4.conf.all.log_martians.*/net.ipv4.conf.all.log_martians = 1/' /etc/sysctl.conf
+    sed -i 's/^net.ipv4.conf.default.log_martians.*/net.ipv4.conf.default.log_martians = 1/' /etc/sysctl.conf
+    sysctl -w net.ipv4.icmp_echo_ignore_broadcasts=1
+    sed -i 's/^net.ipv4.icmp_echo_ignore_broadcasts.*/net.ipv4.icmp_echo_ignore_broadcasts = 1/' /etc/sysctl.conf
+    sysctl -w net.ipv4.icmp_ignore_bogus_error_responses=1
+    sed -i 's/^net.ipv4.icmp_ignore_bogus_error_responses.*/net.ipv4.icmp_ignore_bogus_error_responses = 1/' /etc/sysctl.conf
+    sysctl -w net.ipv4.conf.all.rp_filter=1
+    sysctl -w net.ipv4.conf.default.rp_filter=1
+    sed -i 's/^net.ipv4.conf.all.rp_filter.*/net.ipv4.conf.all.rp_filter = 1/' /etc/sysctl.conf
+    sed -i 's/^net.ipv4.conf.default.rp_filter.*/net.ipv4.conf.default.rp_filter = 1/' /etc/sysctl.conf
+    sysctl -w net.ipv4.tcp_syncookies=1
+    sed -i 's/^net.ipv4.tcp_syncookies.*/net.ipv4.tcp_syncookies = 1/' /etc/sysctl.conf
 }
 
-# Function to configure IPv6 settings according to CIS Benchmark
 configure_ipv6() {
-    echo "Configuring IPv6 settings..."
-    
-    # Ensure IPv6 router advertisements are not accepted
-    sudo sysctl -w net.ipv6.conf.all.accept_ra=0
-    sudo sysctl -w net.ipv6.conf.default.accept_ra=0
-    sudo sed -i 's/^net.ipv6.conf.all.accept_ra.*/net.ipv6.conf.all.accept_ra = 0/' /etc/sysctl.conf
-    sudo sed -i 's/^net.ipv6.conf.default.accept_ra.*/net.ipv6.conf.default.accept_ra = 0/' /etc/sysctl.conf
-    
-    # Ensure IPv6 redirects are not accepted
-    sudo sysctl -w net.ipv6.conf.all.accept_redirects=0
-    sudo sysctl -w net.ipv6.conf.default.accept_redirects=0
-    sudo sed -i 's/^net.ipv6.conf.all.accept_redirects.*/net.ipv6.conf.all.accept_redirects = 0/' /etc/sysctl.conf
-    sudo sed -i 's/^net.ipv6.conf.default.accept_redirects.*/net.ipv6.conf.default.accept_redirects = 0/' /etc/sysctl.conf
-    
-    # Ensure IPv6 is disabled if not required
-    sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1
-    sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
-    sudo sed -i 's/^net.ipv6.conf.all.disable_ipv6.*/net.ipv6.conf.all.disable_ipv6 = 1/' /etc/sysctl.conf
-    sudo sed -i 's/^net.ipv6.conf.default.disable_ipv6.*/net.ipv6.conf.default.disable_ipv6 = 1/' /etc/sysctl.conf
+    printf "Configuring IPv6 settings...\n"
+    sysctl -w net.ipv6.conf.all.accept_ra=0
+    sysctl -w net.ipv6.conf.default.accept_ra=0
+    sed -i 's/^net.ipv6.conf.all.accept_ra.*/net.ipv6.conf.all.accept_ra = 0/' /etc/sysctl.conf
+    sed -i 's/^net.ipv6.conf.default.accept_ra.*/net.ipv6.conf.default.accept_ra = 0/' /etc/sysctl.conf
+    sysctl -w net.ipv6.conf.all.accept_redirects=0
+    sysctl -w net.ipv6.conf.default.accept_redirects=0
+    sed -i 's/^net.ipv6.conf.all.accept_redirects.*/net.ipv6.conf.all.accept_redirects = 0/' /etc/sysctl.conf
+    sed -i 's/^net.ipv6.conf.default.accept_redirects.*/net.ipv6.conf.default.accept_redirects = 0/' /etc/sysctl.conf
+    sysctl -w net.ipv6.conf.all.disable_ipv6=1
+    sysctl -w net.ipv6.conf.default.disable_ipv6=1
+    sed -i 's/^net.ipv6.conf.all.disable_ipv6.*/net.ipv6.conf.all.disable_ipv6 = 1/' /etc/sysctl.conf
+    sed -i 's/^net.ipv6.conf.default.disable_ipv6.*/net.ipv6.conf.default.disable_ipv6 = 1/' /etc/sysctl.conf
 }
 
 configure_bootloader_password() {
-    echo "Configuring Bootloader password..."
-    sudo su
-    sudo grub-mkpasswd-pbkdf2 | tee /boot/grub/grub.cfg
-    sudo sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="quiet"/GRUB_CMDLINE_LINUX_DEFAULT="quiet console=tty0 console=ttyS0,115200n8"/g' /etc/default/grub
-    sudo grub2-mkconfig -o /boot/grub/grub.cfg
-    echo "exit"
+    printf "Configuring Bootloader password...\n"
+    grub-mkpasswd-pbkdf2 | tee /boot/grub/grub.cfg
+    sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="quiet"/GRUB_CMDLINE_LINUX_DEFAULT="quiet console=tty0 console=ttyS0,115200n8"/g' /etc/default/grub
+    grub-mkconfig -o /boot/grub/grub.cfg
 }
 
-# Function to configure ptrace scope
 configure_ptrace_scope() {
-    echo "Configuring ptrace scope..."
-    echo "kernel.yama.ptrace_scope = 1" | sudo tee -a /etc/sysctl.d/10-ptrace.conf
-    sudo sysctl -p /etc/sysctl.d/10-ptrace.conf
+    printf "Configuring ptrace scope...\n"
+    echo "kernel.yama.ptrace_scope = 1" | tee -a /etc/sysctl.d/10-ptrace.conf
+    sysctl -p /etc/sysctl.d/10-ptrace.conf
 }
 
-# Function to restrict core dumps
 restrict_core_dumps() {
-    echo "Restricting core dumps..."
-    echo "* hard core 0" | sudo tee -a /etc/security/limits.conf
-    echo "fs.suid_dumpable = 0" | sudo tee -a /etc/sysctl.conf
-    sudo sysctl -p
+    printf "Restricting core dumps...\n"
+    echo "* hard core 0" | tee -a /etc/security/limits.conf
+    echo "fs.suid_dumpable = 0" | tee -a /etc/sysctl.conf
+    sysctl -p
 }
 
-# Function to configure /etc/issue
 configure_issue() {
-    echo "Configuring /etc/issue..."
-    sudo tee /etc/issue <<EOL
-Authorized uses only. All activity may be monitored and reported.
-EOL
+    printf "Configuring /etc/issue...\n"
+    echo "Authorized uses only. All activity may be monitored and reported." > /etc/issue
 }
 
-# Function to configure /etc/issue.net
 configure_issue_net() {
-    echo "Configuring /etc/issue.net..."
-    sudo tee /etc/issue.net <<EOL
-Authorized uses only. All activity may be monitored and reported.
-EOL
+    printf "Configuring /etc/issue.net...\n"
+    echo "Authorized uses only. All activity may be monitored and reported." > /etc/issue.net
 }
 
-# Function to ensure package manager repositories are configured
 ensure_package_manager_repositories() {
-    echo "Ensuring package manager repositories are configured..."
-    # Example command to add a repository
-    sudo add-apt-repository -y universe
-    sudo add-apt-repository -y multiverse
+    printf "Ensuring package manager repositories are configured...\n"
+    add-apt-repository -y universe
+    add-apt-repository -y multiverse
 }
 
-# Function to ensure GPG keys are configured
 ensure_gpg_keys() {
-    echo "Ensuring GPG keys are configured..."
-    # Example command to add a GPG key
-sudo apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv 7F0CEB10
+    printf "Ensuring GPG keys are configured...\n"
+    # Modern Ubuntu: Use signed-by in sources.list.d rather than apt-key
+    # Example:
+    # curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+    # (Add signed-by ref in sources.list.d)
 }
 
-# Function to ensure automatic updates are enabled
 ensure_automatic_updates() {
-    echo "Ensuring automatic updates are enabled..."
-    sudo apt-get install unattended-upgrades -y
-    sudo dpkg-reconfigure --priority=low unattended-upgrades
+    printf "Ensuring automatic updates are enabled...\n"
+    apt-get install unattended-upgrades -y
+    dpkg-reconfigure --priority=low unattended-upgrades
 }
 
 ensure_necessary_services() {
-    echo "Ensuring only necessary services are enabled..."
-    # Disable unnecessary services (example: avahi-daemon)
-    sudo systemctl disable avahi-daemon
-    sudo systemctl stop avahi-daemon
+    printf "Ensuring only necessary services are enabled...\n"
+    systemctl disable avahi-daemon || true
+    systemctl stop avahi-daemon || true
 }
 
-# Function to ensure only necessary client services are enabled
 ensure_necessary_client_services() {
-    echo "Ensuring only necessary client services are enabled..."
-    # Disable unnecessary client services (example: cups)
-    sudo systemctl disable cups
-    sudo systemctl stop cups
+    printf "Ensuring only necessary client services are enabled...\n"
+    systemctl disable cups || true
+    systemctl stop cups || true
 }
 
-# Function to ensure client services are configured with least privilege
 configure_client_services_least_privilege() {
-    echo "Configuring client services with least privilege..."
-    # Example: Ensure NetworkManager runs with least privilege
-    sudo sed -i 's/^#dns=dnsmasq/dns=dnsmasq/' /etc/NetworkManager/NetworkManager.conf
-    sudo systemctl restart NetworkManager
+    printf "Configuring client services with least privilege...\n"
+    sed -i 's/^#dns=dnsmasq/dns=dnsmasq/' /etc/NetworkManager/NetworkManager.conf
+    systemctl restart NetworkManager || true
 }
 
-# Function to ensure client services do not run as root unless necessary
 ensure_client_services_not_root() {
-    echo "Ensuring client services do not run as root unless necessary..."
-    # Example: Ensure cron runs as a non-root user
-    sudo sed -i 's/^#user .*/user cronuser;/' /etc/cron.d
-    sudo systemctl restart cron
+    printf "Ensuring client services do not run as root unless necessary...\n"
+    # cron runs as root by design; for highly privileged services, use drop-in files for systemd
 }
 
-# Function to ensure time synchronization is in use
 ensure_time_synchronization() {
-    echo "Ensuring time synchronization is in use..."
+    printf "Ensuring time synchronization is in use...\n"
     timedatectl set-ntp true
 }
 
-# Function to ensure systemd-timesyncd is configured
 configure_systemd_timesyncd() {
-    echo "Configuring systemd-timesyncd..."
-    sudo apt-get install -y systemd-timesyncd
-    sudo systemctl enable systemd-timesyncd
-    sudo systemctl start systemd-timesyncd
+    printf "Configuring systemd-timesyncd...\n"
+    apt-get install -y systemd-timesyncd
+    systemctl enable systemd-timesyncd
+    systemctl start systemd-timesyncd
 }
 
-# Function to ensure chrony is configured
 configure_chrony() {
-    echo "Configuring chrony..."
-    sudo apt-get install -y chrony
-    sudo systemctl enable chrony
-    sudo systemctl start chrony
-    # Add common chrony configurations
-    echo "server 0.ubuntu.pool.ntp.org iburst" | sudo tee -a /etc/chrony/chrony.conf
-    echo "server 1.ubuntu.pool.ntp.org iburst" | sudo tee -a /etc/chrony/chrony.conf
-    echo "server 2.ubuntu.pool.ntp.org iburst" | sudo tee -a /etc/chrony/chrony.conf
-    echo "server 3.ubuntu.pool.ntp.org iburst" | sudo tee -a /etc/chrony/chrony.conf
-    echo "driftfile /var/lib/chrony/chrony.drift" | sudo tee -a /etc/chrony/chrony.conf
-    echo "makestep 1.0 3" | sudo tee -a /etc/chrony/chrony.conf
+    printf "Configuring chrony...\n"
+    apt-get install -y chrony
+    systemctl enable chrony
+    systemctl start chrony
+    {
+        echo "server 0.ubuntu.pool.ntp.org iburst"
+        echo "server 1.ubuntu.pool.ntp.org iburst"
+        echo "server 2.ubuntu.pool.ntp.org iburst"
+        echo "server 3.ubuntu.pool.ntp.org iburst"
+        echo "driftfile /var/lib/chrony/chrony.drift"
+        echo "makestep 1.0 3"
+    } >> /etc/chrony/chrony.conf
 }
 
-# Function to ensure ntp is configured
 configure_ntp() {
-    echo "Configuring ntp..."
-    sudo apt-get install -y ntp
-    sudo systemctl enable ntp
-    sudo systemctl start ntp
-    # Add common ntp configurations
-    echo "server 0.ubuntu.pool.ntp.org iburst" | sudo tee -a /etc/ntp.conf
-    echo "server 1.ubuntu.pool.ntp.org iburst" | sudo tee -a /etc/ntp.conf
-    echo "server 2.ubuntu.pool.ntp.org iburst" | sudo tee -a /etc/ntp.conf
-    echo "server 3.ubuntu.pool.ntp.org iburst" | sudo tee -a /etc/ntp.conf
-    echo "driftfile /var/lib/ntp/ntp.drift" | sudo tee -a /etc/ntp.conf
+    printf "Configuring ntp...\n"
+    apt-get install -y ntp
+    systemctl enable ntp
+    systemctl start ntp
+    {
+        echo "server 0.ubuntu.pool.ntp.org iburst"
+        echo "server 1.ubuntu.pool.ntp.org iburst"
+        echo "server 2.ubuntu.pool.ntp.org iburst"
+        echo "server 3.ubuntu.pool.ntp.org iburst"
+        echo "driftfile /var/lib/ntp/ntp.drift"
+    } >> /etc/ntp.conf
 }
 
-# Function to disable autofs service
 disable_autofs() {
-    echo "Disabling autofs service..."
-    sudo systemctl disable autofs
-    sudo systemctl stop autofs
+    printf "Disabling autofs service...\n"
+    systemctl disable autofs || true
+    systemctl stop autofs || true
 }
 
-# Function to disable dhcp service
 disable_dhcp() {
-    echo "Disabling dhcp service..."
-    sudo systemctl disable isc-dhcp-server
-    sudo systemctl stop isc-dhcp-server
+    printf "Disabling dhcp service...\n"
+    systemctl disable isc-dhcp-server || true
+    systemctl stop isc-dhcp-server || true
 }
 
-# Function to disable dnsmasq service
 disable_dnsmasq() {
-    echo "Disabling dnsmasq service..."
-    sudo systemctl disable dnsmasq
-    sudo systemctl stop dnsmasq
+    printf "Disabling dnsmasq service...\n"
+    systemctl disable dnsmasq || true
+    systemctl stop dnsmasq || true
 }
 
-# Function to disable iscsid service
 disable_iscsid() {
-    echo "Disabling iscsid service..."
-    sudo systemctl disable iscsid
-    sudo systemctl stop iscsid
+    printf "Disabling iscsid service...\n"
+    systemctl disable iscsid || true
+    systemctl stop iscsid || true
 }
 
-# Function to disable print server service
 disable_print_server() {
-    echo "Disabling print server service..."
-    sudo systemctl disable cups
-    sudo systemctl stop cups
+    printf "Disabling print server service...\n"
+    systemctl disable cups || true
+    systemctl stop cups || true
 }
 
-# Function to disable rpcbind service
 disable_rpcbind() {
-    echo "Disabling rpcbind service..."
-    sudo systemctl disable rpcbind
-    sudo systemctl stop rpcbind
+    printf "Disabling rpcbind service...\n"
+    systemctl disable rpcbind || true
+    systemctl stop rpcbind || true
 }
 
-# Function to disable rsync service
 disable_rsync() {
-    echo "Disabling rsync service..."
-    sudo systemctl disable rsync
-    sudo systemctl stop rsync
+    printf "Disabling rsync service...\n"
+    systemctl disable rsync || true
+    systemctl stop rsync || true
 }
 
-# Function to disable xinetd service
 disable_xinetd() {
-    echo "Disabling xinetd service..."
-    sudo systemctl disable xinetd
-    sudo systemctl stop xinetd
+    printf "Disabling xinetd service...\n"
+    systemctl disable xinetd || true
+    systemctl stop xinetd || true
 }
 
-# Function to disable X Window System
 disable_x_window() {
-    echo "Disabling X Window System..."
-    sudo systemctl disable lightdm
-    sudo systemctl stop lightdm
+    printf "Disabling X Window System...\n"
+    systemctl disable lightdm || true
+    systemctl stop lightdm || true
 }
-
-modprobe(){
-l_output="" l_output2="" l_output3="" l_dl=""
-
-# Set module name and type
-l_mname="cramfs"
-l_mtype="fs"
-l_searchloc="/lib/modprobe.d/*.conf /usr/local/lib/modprobe.d/*.conf /run/modprobe.d/*.conf /etc/modprobe.d/*.conf"
-l_mpath="/lib/modules/**/kernel/$l_mtype"
-l_mpname="$(tr '-' '_' <<< "$l_mname")"
-l_mndir="$(tr '-' '/' <<< "$l_mname")"
-
-l_output="" l_output2="" l_output3="" l_dl="" # Unset output variables
-l_mname="freevxfs" # set module name
-l_mtype="fs" # set module type
-l_searchloc="/lib/modprobe.d/*.conf /usr/local/lib/modprobe.d/*.conf /run/modprobe.d/*.conf /etc/modprobe.d/*.conf"
-l_mpath="/lib/modules/**/kernel/$l_mtype"
-l_mpname="$(tr '-' '_' <<< "$l_mname")"
-l_mndir="$(tr '-' '/' <<< "$l_mname")"
-}
-
 
 # Main script execution
 update_system
@@ -815,26 +577,8 @@ fix_gpg_permissions
 set_file_permissions
 configure_unattended_upgrades
 check_apt_directory
-
-#Bugged
-# configure_tmp
-# configure_dev_shm
-# configure_home
-# configure_var
-# configure_var_tmp
-# configure_var_log
-# configure_var_log_audit
-
-# Unset output variables
-
-# Repeat the process for freevxfs
-
-
-
-
 configure_ipv4
 configure_ipv6
-echo "Above tested and work - Oct1"
 configure_bootloader_password
 configure_ptrace_scope
 restrict_core_dumps
@@ -858,7 +602,6 @@ disable_rpcbind
 disable_rsync
 disable_xinetd
 disable_x_window
-modprobe
 configure_sysctl_conf
 configure_resolv_conf
 systemctl_setup
