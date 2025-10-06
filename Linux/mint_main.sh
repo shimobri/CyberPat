@@ -5,6 +5,13 @@
 
 set -euo pipefail
 
+script_log="script_log"
+
+touch "$script_log.txt"
+log_message() {
+    echo "$1" >> "$script_log.txt"
+}
+
 ########################################
 # 1.1.1 Ensure unused filesystem kernel modules are not available
 ########################################
@@ -708,3 +715,86 @@ sudo chmod 600 /etc/audit/audit_tool_hashes.sha256
 sudo chown root:root /etc/audit/audit_tool_hashes.sha256
 
 echo "CIS Linux Mint 22 Section 6 logging, auditing, and integrity hardening complete."
+
+
+########################################
+# 7.1 System File Permission
+########################################
+
+log_message "7.1.1: Securing sensitive system files..."
+sudo chmod 644 /etc/passwd /etc/group /etc/shells
+sudo chmod 600 /etc/shadow /etc/gshadow /etc/security/opasswd
+sudo chmod 644 /etc/passwd- /etc/group- /etc/gshadow- /etc/shadow-
+sudo chown root:root /etc/passwd /etc/passwd- /etc/group /etc/group- /etc/shadow /etc/shadow- /etc/gshadow /etc/gshadow- /etc/shells /etc/security/opasswd
+
+log_message "7.1.2: Securing world-writable files and directories..."
+find / -xdev -type f -perm -0002 -exec chmod o-w {} \; -exec log_message "Removed world-writable from file: {}" \;
+find / -xdev -type d -perm -0002 -exec chmod o-w {} \; -exec log_message "Removed world-writable from dir: {}" \;
+
+log_message "7.1.3: Checking for files/directories without owner/group..."
+find / -xdev \( -nouser -o -nogroup \) -print | tee -a "$script_log.txt"
+find / -xdev \( -nouser -o -nogroup \) -exec chown root:root {} \; -exec log_message "Fixed owner/group for: {}" \;
+
+log_message "7.1.4: Reviewing SUID and SGID files..."
+find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -print | tee -a "$script_log.txt"
+
+########################################
+# 7.2 Local User and Group Setting
+########################################
+
+log_message "7.2.1: Ensuring accounts use shadowed passwords..."
+awk -F: '($2 != "x") {print $1}' /etc/passwd | while read user; do
+    log_message "User $user does not use shadowed password"
+done
+
+log_message "7.2.2: Ensuring /etc/shadow password fields are not empty..."
+awk -F: '($2 == "" ) {print $1}' /etc/shadow | while read user; do
+    log_message "User $user has empty password field in /etc/shadow"
+done
+
+log_message "7.2.3: Ensuring all groups in /etc/passwd exist in /etc/group..."
+awk -F: '{print $4}' /etc/passwd | while read group; do
+    if ! grep -q "^$group:" /etc/group; then
+        log_message "Group $group referenced in /etc/passwd does not exist in /etc/group"
+    fi
+done
+
+log_message "7.2.4: Ensuring shadow group is empty..."
+if [ "$(awk -F: '/^shadow:/ {print $4}' /etc/group)" != "" ]; then
+    log_message "Shadow group is not empty"
+fi
+
+log_message "7.2.5: Ensuring no duplicated UIDs, GIDs, usernames, groupnames..."
+awk -F: '{print $3}' /etc/passwd | sort | uniq -d | while read uid; do
+    log_message "Duplicate UID found: $uid"
+done
+awk -F: '{print $3}' /etc/group | sort | uniq -d | while read gid; do
+    log_message "Duplicate GID found: $gid"
+done
+awk -F: '{print $1}' /etc/passwd | sort | uniq -d | while read user; do
+    log_message "Duplicate username found: $user"
+done
+awk -F: '{print $1}' /etc/group | sort | uniq -d | while read group; do
+    log_message "Duplicate groupname found: $group"
+done
+
+log_message "7.2.6: Ensuring interactive user home directories are configured..."
+awk -F: '($3 >= 1000 && $7 !~ /(nologin|false)/) {print $6}' /etc/passwd | while read home; do
+    if [ ! -d "$home" ]; then
+        log_message "Home directory $home does not exist"
+    else
+        sudo chmod 750 "$home"
+        sudo chown $(basename "$home"):"$(basename "$home")" "$home"
+    fi
+done
+
+log_message "7.2.7: Ensuring dot files access in home directories is configured..."
+for home in $(awk -F: '($3 >= 1000 && $7 !~ /(nologin|false)/) {print $6}' /etc/passwd); do
+    if [ -d "$home" ]; then
+        find "$home" -maxdepth 1 -name ".*" -type f -exec chmod 600 {} \; -exec log_message "Secured dot file: {} in $home" \;
+    fi
+done
+
+log_message "CIS Linux Mint 22 Section 7 system maintenance hardening complete."
+
+log_message "CIS Linux Mint 22 Benchmark Complete - shimobri"
