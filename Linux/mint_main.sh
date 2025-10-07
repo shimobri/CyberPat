@@ -670,6 +670,7 @@ if ! diff <(auditctl -l) <(cat /etc/audit/audit.rules); then
   log_message "WARNING: Audit config mismatch"
 fi
 
+
 ########################################
 # 6.3 Integrity Checking
 ########################################
@@ -716,6 +717,7 @@ find / -xdev \( -nouser -o -nogroup \) -exec chown root:root {} \; -exec log_mes
 
 log_message "7.1.4: Reviewing SUID and SGID files..."
 find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -print | tee -a "$script_log.txt"
+
 
 ########################################
 # 7.2 Local User and Group Setting
@@ -775,4 +777,24 @@ awk -F: '($3 >= 1000 && $7 !~ /(nologin|false)/) {print $6}' /etc/passwd | while
 done
 
 log_message "CIS Linux Mint 22 Section 7 system maintenance hardening complete."
+
+
+########################################
+#Extra setting
+########################################
+chmod go-wx /etc/crontab 
+chmod -R go-rwx /etc/security 
+chmod go-rwx /etc/sysctl.conf 
+chmod go-rwx /etc/hosts.allow 
+chmod go-rwx /etc/hosts.deny 
+chmod go-w /etc/issue 
+chmod 700 /etc/apt/trusted.gpg.d
+chmod 644 /etc/resolv.conf
+chmod 644 /etc/hosts
+chmod 644 /etc/host.conf
+chmod 644 /etc/hosts.deny
+chmod 644 /etc/ufw/sysctl.conf
+log_message "Extra files permission set"
+
+
 log_message "CIS Linux Mint 22 Benchmark Complete - shimobri"
