@@ -414,7 +414,7 @@ auth    optional                        pam_cap.so
 EOL
 
 sudo tee /etc/pam.d/common-password >/dev/null <<EOL
-password requisite           pam_pwquality.so retry=3 minlen=14 difok=4 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root dictcheck usercheck enforcing=1
+password requisite           pam_pwquality.so retry=3 minlen=12 difok=3 reject_username dcredit=-1 ucreddifok=3 reject_username/etcit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root dictcheck usercheck enforcing=1
 password requisite           pam_pwhistory.so remember=7 use_authtok enforce_for_root
 password [success=1 default=ignore] pam_unix.so sha512 use_authtok obscure try_first_pass shadow
 password required            pam_permit.so
@@ -431,8 +431,8 @@ EOL
 
 sudo tee /etc/security/pwquality.conf >/dev/null <<EOL
 retry=3
-minlen=14
-difok=4
+minlen=12
+difok=3
 dcredit=-1
 ucredit=-1
 lcredit=-1
@@ -467,9 +467,53 @@ if [ "$ROOT_GIDS" != "root" ]; then
   log_message "WARNING: More than one GID 0 group found: $ROOT_GIDS"
 fi
 
-sudo passwd -l -u root
-sudo sed -i 's/^PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
 
+sudo passwd -l -u root
+sudo tee /etc/ssh/sshd_config >/dev/null <<EOF
+Port 22
+Protocol 2
+PermitEmptyPasswords no
+PermitRootLogin no
+LoginGraceTime 120
+StrictModes yes
+RSAAuthentication yes
+PubkeyAuthentication yes
+HostbasedAuthentication no
+PasswordAuthentication no
+PermitUserEnvironment no
+MaxAuthTries 4
+AllowTcpForwarding no
+X11Forwarding no
+IgnoreRhosts yes
+PermitTunnel no
+AllowAgentForwarding no
+Ciphers aes256-ctr,aes192-ctr,aes128-ctr
+EOF
+
+if [ -f /etc/ssh/ssh_config ]; then
+    sudo tee -a /etc/ssh/ssh_config <<EOL
+Host *
+    Protocol 2
+    ForwardAgent no
+    ForwardX11 no
+    RhostsRSAAuthentication no
+    RSAAuthentication yes
+    PasswordAuthentication no
+    HostbasedAuthentication no
+    GSSAPIAuthentication no
+    GSSAPIDelegateCredentials no
+    UseRoaming no
+    BatchMode no
+    CheckHostIP yes
+    AddressFamily inet
+EOL
+    sudo chmod 600 /etc/ssh/ssh_config
+    log_message "ssh_config configured"
+fi
+sudo chmod 600 /etc/ssh/sshd_config
+log_message "sshd_config configured"
+
+    
 ROOT_PATH=$(sudo -i env | grep "^PATH=")
 IFS=':' read -ra DIRS <<< "${ROOT_PATH/PATH=/}"
 for DIR in "${DIRS[@]}"; do
