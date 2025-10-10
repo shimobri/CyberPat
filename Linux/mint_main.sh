@@ -468,50 +468,50 @@ EOL
 # fi
 
 
-sudo passwd -l -u root
-sudo tee /etc/ssh/sshd_config >/dev/null <<EOF
-Port 22
-Protocol 2
-PermitEmptyPasswords no
-PermitRootLogin no
-LoginGraceTime 120
-StrictModes yes
-RSAAuthentication yes
-PubkeyAuthentication yes
-HostbasedAuthentication no
-PasswordAuthentication no
-PermitUserEnvironment no
-MaxAuthTries 4
-AllowTcpForwarding no
-X11Forwarding no
-IgnoreRhosts yes
-PermitTunnel no
-AllowAgentForwarding no
-Ciphers aes256-ctr,aes192-ctr,aes128-ctr
-EOF
+# sudo passwd -l -u root
+# sudo tee /etc/ssh/sshd_config >/dev/null <<EOF
+# Port 22
+# Protocol 2
+# PermitEmptyPasswords no
+# PermitRootLogin no
+# LoginGraceTime 120
+# StrictModes yes
+# RSAAuthentication yes
+# PubkeyAuthentication yes
+# HostbasedAuthentication no
+# PasswordAuthentication no
+# PermitUserEnvironment no
+# MaxAuthTries 4
+# AllowTcpForwarding no
+# X11Forwarding no
+# IgnoreRhosts yes
+# PermitTunnel no
+# AllowAgentForwarding no
+# Ciphers aes256-ctr,aes192-ctr,aes128-ctr
+# EOF
 
-if [ -f /etc/ssh/ssh_config ]; then
-    sudo tee -a /etc/ssh/ssh_config <<EOL
-Host *
-    Protocol 2
-    ForwardAgent no
-    ForwardX11 no
-    RhostsRSAAuthentication no
-    RSAAuthentication yes
-    PasswordAuthentication no
-    HostbasedAuthentication no
-    GSSAPIAuthentication no
-    GSSAPIDelegateCredentials no
-    UseRoaming no
-    BatchMode no
-    CheckHostIP yes
-    AddressFamily inet
-EOL
-    sudo chmod 600 /etc/ssh/ssh_config
-    log_message "ssh_config configured"
-fi
-sudo chmod 600 /etc/ssh/sshd_config
-log_message "sshd_config configured"
+# if [ -f /etc/ssh/ssh_config ]; then
+#     sudo tee -a /etc/ssh/ssh_config <<EOL
+# Host *
+#     Protocol 2
+#     ForwardAgent no
+#     ForwardX11 no
+#     RhostsRSAAuthentication no
+#     RSAAuthentication yes
+#     PasswordAuthentication no
+#     HostbasedAuthentication no
+#     GSSAPIAuthentication no
+#     GSSAPIDelegateCredentials no
+#     UseRoaming no
+#     BatchMode no
+#     CheckHostIP yes
+#     AddressFamily inet
+# EOL
+#     sudo chmod 600 /etc/ssh/ssh_config
+#     log_message "ssh_config configured"
+# fi
+# sudo chmod 600 /etc/ssh/sshd_config
+# log_message "sshd_config configured"
 
     
 # ROOT_PATH=$(sudo -i env | grep "^PATH=")
