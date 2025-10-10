@@ -212,197 +212,197 @@ log_message() {
 ########################################
 # 2.4 Job Schedulers: Cron
 ########################################
-log_message "Ensuring cron daemon is enabled and running..."
-if ! systemctl is-enabled --quiet cron; then
-  sudo systemctl enable cron
-fi
-if ! systemctl is-active --quiet cron; then
-  sudo systemctl start cron
-fi
+# log_message "Ensuring cron daemon is enabled and running..."
+# if ! systemctl is-enabled --quiet cron; then
+#   sudo systemctl enable cron
+# fi
+# if ! systemctl is-active --quiet cron; then
+#   sudo systemctl start cron
+# fi
 
-CRON_PATHS=(
-  /etc/crontab
-  /etc/cron.hourly
-  /etc/cron.daily
-  /etc/cron.weekly
-  /etc/cron.monthly
-  /etc/cron.d
-)
-for PTH in "${CRON_PATHS[@]}"; do
-  if [ -e "$PTH" ]; then
-    sudo chown root:root "$PTH"
-    if [ -d "$PTH" ]; then
-      sudo chmod 700 "$PTH"
-    else
-      sudo chmod 600 "$PTH"
-    fi
-  fi
-done
+# CRON_PATHS=(
+#   /etc/crontab
+#   /etc/cron.hourly
+#   /etc/cron.daily
+#   /etc/cron.weekly
+#   /etc/cron.monthly
+#   /etc/cron.d
+# )
+# for PTH in "${CRON_PATHS[@]}"; do
+#   if [ -e "$PTH" ]; then
+#     sudo chown root:root "$PTH"
+#     if [ -d "$PTH" ]; then
+#       sudo chmod 700 "$PTH"
+#     else
+#       sudo chmod 600 "$PTH"
+#     fi
+#   fi
+# done
 
-CRON_USERS=$(ls /var/spool/cron/crontabs 2>/dev/null || true)
-for USER in $CRON_USERS; do
-  sudo chown root:crontab "/var/spool/cron/crontabs/$USER"
-  sudo chmod 600 "/var/spool/cron/crontabs/$USER"
-done
+# CRON_USERS=$(ls /var/spool/cron/crontabs 2>/dev/null || true)
+# for USER in $CRON_USERS; do
+#   sudo chown root:crontab "/var/spool/cron/crontabs/$USER"
+#   sudo chmod 600 "/var/spool/cron/crontabs/$USER"
+# done
 
-########################################
-# 3.1 Config Network Devices
-########################################
-log_message "Checking IPv6 status..."
-if [ "$(sysctl -n net.ipv6.conf.all.disable_ipv6)" = "1" ]; then
-  log_message "IPv6 is disabled."
-else
-  log_message "IPv6 is enabled. If not used, consider disabling by adding net.ipv6.conf.all.disable_ipv6=1 to /etc/sysctl.d/cis-network.conf"
-fi
+# ########################################
+# # 3.1 Config Network Devices
+# ########################################
+# log_message "Checking IPv6 status..."
+# if [ "$(sysctl -n net.ipv6.conf.all.disable_ipv6)" = "1" ]; then
+#   log_message "IPv6 is disabled."
+# else
+#   log_message "IPv6 is enabled. If not used, consider disabling by adding net.ipv6.conf.all.disable_ipv6=1 to /etc/sysctl.d/cis-network.conf"
+# fi
 
-log_message "Checking for Bluetooth services..."
-if systemctl list-unit-files | grep -q '^bluetooth'; then
-  if systemctl is-enabled --quiet bluetooth; then
-    log_message "Bluetooth service is enabled. Disabling..."
-    sudo systemctl disable bluetooth --now
-  fi
-  if dpkg -l | grep -qw bluetooth; then
-    log_message "Purging bluetooth package..."
-    sudo apt-get purge -y bluetooth
-  fi
-fi
+# log_message "Checking for Bluetooth services..."
+# if systemctl list-unit-files | grep -q '^bluetooth'; then
+#   if systemctl is-enabled --quiet bluetooth; then
+#     log_message "Bluetooth service is enabled. Disabling..."
+#     sudo systemctl disable bluetooth --now
+#   fi
+#   if dpkg -l | grep -qw bluetooth; then
+#     log_message "Purging bluetooth package..."
+#     sudo apt-get purge -y bluetooth
+#   fi
+# fi
 
-########################################
-# 3.2 Configure Network Kernel Modules
-########################################
-log_message "Blacklisting unused network kernel modules..."
-NET_MODULES=(dccp tipc rds sctp)
-for MOD in "${NET_MODULES[@]}"; do
-  echo "install $MOD /bin/true" | sudo tee "/etc/modprobe.d/cis-net-$MOD.conf" >/dev/null
-  sudo modprobe -r "$MOD" 2>/dev/null || true
-done
+# ########################################
+# # 3.2 Configure Network Kernel Modules
+# ########################################
+# log_message "Blacklisting unused network kernel modules..."
+# NET_MODULES=(dccp tipc rds sctp)
+# for MOD in "${NET_MODULES[@]}"; do
+#   echo "install $MOD /bin/true" | sudo tee "/etc/modprobe.d/cis-net-$MOD.conf" >/dev/null
+#   sudo modprobe -r "$MOD" 2>/dev/null || true
+# done
 
-########################################
-# 3.3 Configure Network Kernel Parameters
-########################################
-log_message "Configuring network kernel parameters (sysctl)..."
-sudo tee /etc/sysctl.d/99-cis-network.conf >/dev/null <<EOF
-# 3.3.1 Disable IP forwarding and redirects
-net.ipv4.ip_forward=0
-net.ipv6.conf.all.forwarding=0
-net.ipv4.conf.all.send_redirects=0
-net.ipv4.conf.default.send_redirects=0
-net.ipv4.conf.all.accept_redirects=0
-net.ipv4.conf.default.accept_redirects=0
-net.ipv4.conf.all.secure_redirects=0
-net.ipv4.conf.default.secure_redirects=0
-net.ipv6.conf.all.accept_redirects=0
-net.ipv6.conf.default.accept_redirects=0
-net.ipv4.conf.all.accept_source_route=0
-net.ipv4.conf.default.accept_source_route=0
-net.ipv6.conf.all.accept_source_route=0
-net.ipv6.conf.default.accept_source_route=0
-net.ipv4.icmp_echo_ignore_broadcasts=1
-net.ipv4.icmp_ignore_bogus_error_responses=1
-net.ipv6.conf.all.router_solicitations=0
-net.ipv6.conf.default.router_solicitations=0
+# ########################################
+# # 3.3 Configure Network Kernel Parameters
+# ########################################
+# log_message "Configuring network kernel parameters (sysctl)..."
+# sudo tee /etc/sysctl.d/99-cis-network.conf >/dev/null <<EOF
+# # 3.3.1 Disable IP forwarding and redirects
+# net.ipv4.ip_forward=0
+# net.ipv6.conf.all.forwarding=0
+# net.ipv4.conf.all.send_redirects=0
+# net.ipv4.conf.default.send_redirects=0
+# net.ipv4.conf.all.accept_redirects=0
+# net.ipv4.conf.default.accept_redirects=0
+# net.ipv4.conf.all.secure_redirects=0
+# net.ipv4.conf.default.secure_redirects=0
+# net.ipv6.conf.all.accept_redirects=0
+# net.ipv6.conf.default.accept_redirects=0
+# net.ipv4.conf.all.accept_source_route=0
+# net.ipv4.conf.default.accept_source_route=0
+# net.ipv6.conf.all.accept_source_route=0
+# net.ipv6.conf.default.accept_source_route=0
+# net.ipv4.icmp_echo_ignore_broadcasts=1
+# net.ipv4.icmp_ignore_bogus_error_responses=1
+# net.ipv6.conf.all.router_solicitations=0
+# net.ipv6.conf.default.router_solicitations=0
 
-# 3.3.2 Enable reverse path filtering and TCP SYN cookies
-net.ipv4.conf.all.rp_filter=1
-net.ipv4.conf.default.rp_filter=1
-net.ipv4.tcp_syncookies=1
+# # 3.3.2 Enable reverse path filtering and TCP SYN cookies
+# net.ipv4.conf.all.rp_filter=1
+# net.ipv4.conf.default.rp_filter=1
+# net.ipv4.tcp_syncookies=1
 
-# 3.3.3 Log suspicious packets
-net.ipv4.conf.all.log_martians=1
-net.ipv4.conf.default.log_martians=1
-EOF
-sudo sysctl --system
+# # 3.3.3 Log suspicious packets
+# net.ipv4.conf.all.log_martians=1
+# net.ipv4.conf.default.log_martians=1
+# EOF
+# sudo sysctl --system
 
-########################################
-# 4.1 Firewall: GUFW/ufw
-########################################
-log_message "CIS Section 4: Ensuring GUFW and UFW Firewall..."
+# ########################################
+# # 4.1 Firewall: GUFW/ufw
+# ########################################
+# log_message "CIS Section 4: Ensuring GUFW and UFW Firewall..."
 
-if ! dpkg -l | grep -qw gufw; then
-  log_message "Installing gufw package..."
-  sudo apt-get update
-  sudo apt-get install -y gufw
-else
-  log_message "gufw package already installed."
-fi
+# if ! dpkg -l | grep -qw gufw; then
+#   log_message "Installing gufw package..."
+#   sudo apt-get update
+#   sudo apt-get install -y gufw
+# else
+#   log_message "gufw package already installed."
+# fi
 
-if ! dpkg -l | grep -qw ufw; then
-  log_message "Installing ufw firewall package..."
-  sudo apt-get install -y ufw
-fi
+# if ! dpkg -l | grep -qw ufw; then
+#   log_message "Installing ufw firewall package..."
+#   sudo apt-get install -y ufw
+# fi
 
-log_message "Enabling and configuring ufw firewall to CIS highest standard..."
-sudo ufw default deny incoming
-sudo ufw default allow outgoing
-sudo ufw allow 22/tcp
-sudo ufw limit 22/tcp
-sudo ufw allow 443/tcp
-sudo ufw deny 80/tcp
-sudo ufw deny 23/tcp
-sudo ufw deny 21/tcp
-sudo ufw deny 25/tcp
-sudo ufw deny 445/tcp
-sudo ufw deny 139/tcp
-sudo ufw logging high
-sudo ufw --force enable
-sudo systemctl enable ufw
+# log_message "Enabling and configuring ufw firewall to CIS highest standard..."
+# sudo ufw default deny incoming
+# sudo ufw default allow outgoing
+# sudo ufw allow 22/tcp
+# sudo ufw limit 22/tcp
+# sudo ufw allow 443/tcp
+# sudo ufw deny 80/tcp
+# sudo ufw deny 23/tcp
+# sudo ufw deny 21/tcp
+# sudo ufw deny 25/tcp
+# sudo ufw deny 445/tcp
+# sudo ufw deny 139/tcp
+# sudo ufw logging high
+# sudo ufw --force enable
+# sudo systemctl enable ufw
 
-sudo touch /var/log/ufw.log
-sudo chown root:root /var/log/ufw.log
-sudo chmod 600 /var/log/ufw.log
+# sudo touch /var/log/ufw.log
+# sudo chown root:root /var/log/ufw.log
+# sudo chmod 600 /var/log/ufw.log
 
-log_message "CIS Linux Mint 22 Section 1-4 hardening complete."
+# log_message "CIS Linux Mint 22 Section 1-4 hardening complete."
 
-########################################
-# 5.1 Privilege Escalation Controls (sudo and su)
-########################################
+# ########################################
+# # 5.1 Privilege Escalation Controls (sudo and su)
+# ########################################
 
-if ! dpkg -l | grep -qw sudo; then
-  log_message "Installing sudo..."
-  sudo apt-get update
-  sudo apt-get install -y sudo
-fi
+# if ! dpkg -l | grep -qw sudo; then
+#   log_message "Installing sudo..."
+#   sudo apt-get update
+#   sudo apt-get install -y sudo
+# fi
 
-if ! grep -q "^Defaults\s\+use_pty" /etc/sudoers; then
-  echo "Defaults use_pty" | sudo tee -a /etc/sudoers
-  log_message "Added Defaults use_pty to /etc/sudoers"
-fi
+# if ! grep -q "^Defaults\s\+use_pty" /etc/sudoers; then
+#   echo "Defaults use_pty" | sudo tee -a /etc/sudoers
+#   log_message "Added Defaults use_pty to /etc/sudoers"
+# fi
 
-if ! grep -q "^Defaults\s\+logfile=" /etc/sudoers; then
-  echo "Defaults logfile=\"/var/log/sudo.log\"" | sudo tee -a /etc/sudoers
-  log_message "Configured sudo logfile in /etc/sudoers"
-fi
-sudo touch /var/log/sudo.log
-sudo chown root:root /var/log/sudo.log
-sudo chmod 600 /var/log/sudo.log
+# if ! grep -q "^Defaults\s\+logfile=" /etc/sudoers; then
+#   echo "Defaults logfile=\"/var/log/sudo.log\"" | sudo tee -a /etc/sudoers
+#   log_message "Configured sudo logfile in /etc/sudoers"
+# fi
+# sudo touch /var/log/sudo.log
+# sudo chown root:root /var/log/sudo.log
+# sudo chmod 600 /var/log/sudo.log
 
-for file in /etc/sudoers /etc/sudoers.d/*; do
-  if sudo grep -q "!authenticate" "$file"; then
-    log_message "REMOVING: !authenticate from $file"
-    sudo sed -i '/!authenticate/d' "$file"
-  fi
-  if sudo grep -q "NOPASSWD" "$file"; then
-    log_message "REMOVING: NOPASSWD from $file"
-    sudo sed -i '/NOPASSWD/d' "$file"
-  fi
-done
+# for file in /etc/sudoers /etc/sudoers.d/*; do
+#   if sudo grep -q "!authenticate" "$file"; then
+#     log_message "REMOVING: !authenticate from $file"
+#     sudo sed -i '/!authenticate/d' "$file"
+#   fi
+#   if sudo grep -q "NOPASSWD" "$file"; then
+#     log_message "REMOVING: NOPASSWD from $file"
+#     sudo sed -i '/NOPASSWD/d' "$file"
+#   fi
+# done
 
-sudo sed -i '/timestamp_timeout/d' /etc/sudoers /etc/sudoers.d/*
+# sudo sed -i '/timestamp_timeout/d' /etc/sudoers /etc/sudoers.d/*
 
-if ! grep -q "^Defaults\s\+timestamp_timeout=" /etc/sudoers; then
-  echo "Defaults timestamp_timeout=5" | sudo tee -a /etc/sudoers
-  log_message "Set sudo timestamp_timeout to 5 minutes"
-fi
+# if ! grep -q "^Defaults\s\+timestamp_timeout=" /etc/sudoers; then
+#   echo "Defaults timestamp_timeout=5" | sudo tee -a /etc/sudoers
+#   log_message "Set sudo timestamp_timeout to 5 minutes"
+# fi
 
-sudo groupadd -f wheel
-sudo dpkg-statoverride --update --add root wheel 4750 /bin/su
-log_message "Restricted su command to wheel group"
+# sudo groupadd -f wheel
+# sudo dpkg-statoverride --update --add root wheel 4750 /bin/su
+# log_message "Restricted su command to wheel group"
 
 ########################################
 # 5.2 PAM Hardening
 ########################################
 
-sudo apt-get install -y libpam-modules libpam-pwquality pam-auth-update
+sudo apt-get install -y libpam-modules libpam-pwquality
 
 sudo tee /etc/pam.d/common-auth >/dev/null <<EOL
 auth    required                        pam_tally2.so onerr=fail deny=5 unlock_time=900 even_deny_root_account
