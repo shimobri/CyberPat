@@ -451,21 +451,21 @@ EOL
 # 5.3 User Accounts and Environment
 ########################################
 
-sudo chage --maxdays 15 --mindays 7 --warndays 7 --inactive 30 root
+# sudo chage --maxdays 15 --mindays 7 --warndays 7 --inactive 30 root
 
-cut -d: -f1 /etc/shadow | while read -r user; do
-  sudo chage --lastday "$(date +%s)" "$user"
-done
+# cut -d: -f1 /etc/shadow | while read -r user; do
+#   sudo chage --lastday "$(date +%s)" "$user"
+# done
 
-ROOT_UIDS=$(awk -F: '($3 == 0) { print $1 }' /etc/passwd)
-if [ "$ROOT_UIDS" != "root" ]; then
-  log_message "WARNING: More than one UID 0 account found: $ROOT_UIDS"
-fi
+# ROOT_UIDS=$(awk -F: '($3 == 0) { print $1 }' /etc/passwd)
+# if [ "$ROOT_UIDS" != "root" ]; then
+#   log_message "WARNING: More than one UID 0 account found: $ROOT_UIDS"
+# fi
 
-ROOT_GIDS=$(awk -F: '($3 == 0) { print $1 }' /etc/group)
-if [ "$ROOT_GIDS" != "root" ]; then
-  log_message "WARNING: More than one GID 0 group found: $ROOT_GIDS"
-fi
+# ROOT_GIDS=$(awk -F: '($3 == 0) { print $1 }' /etc/group)
+# if [ "$ROOT_GIDS" != "root" ]; then
+#   log_message "WARNING: More than one GID 0 group found: $ROOT_GIDS"
+# fi
 
 
 sudo passwd -l -u root
