@@ -514,25 +514,25 @@ sudo chmod 600 /etc/ssh/sshd_config
 log_message "sshd_config configured"
 
     
-ROOT_PATH=$(sudo -i env | grep "^PATH=")
-IFS=':' read -ra DIRS <<< "${ROOT_PATH/PATH=/}"
-for DIR in "${DIRS[@]}"; do
-  if [ ! -d "$DIR" ] || [ "$(stat -c %U "$DIR")" != "root" ] || [ "$(stat -c %G "$DIR")" != "root" ] || [ "$(stat -c %a "$DIR")" -gt 755 ]; then
-    log_message "WARNING: $DIR in root's PATH has improper ownership/permissions"
-  fi
-done
+# ROOT_PATH=$(sudo -i env | grep "^PATH=")
+# IFS=':' read -ra DIRS <<< "${ROOT_PATH/PATH=/}"
+# for DIR in "${DIRS[@]}"; do
+#   if [ ! -d "$DIR" ] || [ "$(stat -c %U "$DIR")" != "root" ] || [ "$(stat -c %G "$DIR")" != "root" ] || [ "$(stat -c %a "$DIR")" -gt 755 ]; then
+#     log_message "WARNING: $DIR in root's PATH has improper ownership/permissions"
+#   fi
+# done
 
-if ! grep -q "umask 027" /root/.profile; then
-  echo "umask 027" | sudo tee -a /root/.profile
-fi
+# if ! grep -q "umask 027" /root/.profile; then
+#   echo "umask 027" | sudo tee -a /root/.profile
+# fi
 
-awk -F: '($3 < 1000 && $1 != "root") {print $1}' /etc/passwd | while read -r user; do
-  sudo usermod -s /usr/sbin/nologin "$user"
-done
+# awk -F: '($3 < 1000 && $1 != "root") {print $1}' /etc/passwd | while read -r user; do
+#   sudo usermod -s /usr/sbin/nologin "$user"
+# done
 
-awk -F: '($7 == "/usr/sbin/nologin") {print $1}' /etc/passwd | while read -r user; do
-  sudo usermod -L "$user"
-done
+# awk -F: '($7 == "/usr/sbin/nologin") {print $1}' /etc/passwd | while read -r user; do
+#   sudo usermod -L "$user"
+# done
 
 sudo sed -i '/nologin/d' /etc/shells
 
