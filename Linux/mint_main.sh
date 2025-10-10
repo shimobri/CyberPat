@@ -195,19 +195,19 @@ fi
 ########################################
 # 2.3 Time Synchronization
 ########################################
-log_message "Ensuring systemd-timesyncd is enabled and configured..."
-if ! systemctl is-enabled --quiet systemd-timesyncd; then
-  sudo systemctl enable systemd-timesyncd --now
-fi
-if ! systemctl is-active --quiet systemd-timesyncd; then
-  sudo systemctl start systemd-timesyncd
-fi
-if [ -f /etc/systemd/timesyncd.conf ]; then
-  NTP_SERVER="time.nist.gov"
-  sudo sed -i "s|^#NTP=.*$|NTP=$NTP_SERVER|" /etc/systemd/timesyncd.conf
-  sudo sed -i "s|^NTP=.*$|NTP=$NTP_SERVER|" /etc/systemd/timesyncd.conf
-  sudo systemctl restart systemd-timesyncd
-fi
+# log_message "Ensuring systemd-timesyncd is enabled and configured..."
+# if ! systemctl is-enabled --quiet systemd-timesyncd; then
+#   sudo systemctl enable systemd-timesyncd --now
+# fi
+# if ! systemctl is-active --quiet systemd-timesyncd; then
+#   sudo systemctl start systemd-timesyncd
+# fi
+# if [ -f /etc/systemd/timesyncd.conf ]; then
+#   NTP_SERVER="time.nist.gov"
+#   sudo sed -i "s|^#NTP=.*$|NTP=$NTP_SERVER|" /etc/systemd/timesyncd.conf
+#   sudo sed -i "s|^NTP=.*$|NTP=$NTP_SERVER|" /etc/systemd/timesyncd.conf
+#   sudo systemctl restart systemd-timesyncd
+# fi
 
 ########################################
 # 2.4 Job Schedulers: Cron
