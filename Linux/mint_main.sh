@@ -12,185 +12,185 @@ log_message() {
     echo "$1" >> "$script_log.txt"
 }
 
-########################################
-# 1.1.1 Ensure unused filesystem kernel modules are not available
-########################################
-KERNEL_FS_MODULES=(
-  cramfs freevxfs hfs hfsplus jffs2 overlay squashfs udf usb-storage
-)
-log_message "Blacklisting unused filesystem kernel modules..."
-for MOD in "${KERNEL_FS_MODULES[@]}"; do
-  echo "install $MOD /bin/true" | sudo tee "/etc/modprobe.d/cis-$MOD.conf" >/dev/null
-  sudo modprobe -r "$MOD" 2>/dev/null || true
-done
+# ########################################
+# # 1.1.1 Ensure unused filesystem kernel modules are not available
+# ########################################
+# KERNEL_FS_MODULES=(
+#   cramfs freevxfs hfs hfsplus jffs2 overlay squashfs udf usb-storage
+# )
+# log_message "Blacklisting unused filesystem kernel modules..."
+# for MOD in "${KERNEL_FS_MODULES[@]}"; do
+#   echo "install $MOD /bin/true" | sudo tee "/etc/modprobe.d/cis-$MOD.conf" >/dev/null
+#   sudo modprobe -r "$MOD" 2>/dev/null || true
+# done
 
-########################################
-# 1.1.2 Ensure mount options for partitions
-########################################
-declare -A PART_OPTS=(
-  ["/tmp"]="nodev,nosuid,noexec"
-  ["/dev/shm"]="nodev,nosuid,noexec"
-  ["/home"]="nodev"
-  ["/var"]="nodev"
-  ["/var/tmp"]="nodev,nosuid,noexec"
-  ["/var/log"]="nodev"
-  ["/var/log/audit"]="nodev"
-)
-log_message "Checking and advising for filesystem mount options..."
-for PART in "${!PART_OPTS[@]}"; do
-  if grep -E "\s$PART\s" /etc/fstab | grep -vq "${PART_OPTS[$PART]}"; then
-    log_message "WARNING: $PART is not properly mounted with: ${PART_OPTS[$PART]}"
-    log_message "Manual action required: Edit /etc/fstab and remount with correct options."
-    if mountpoint -q "$PART"; then
-      sudo mount -o remount,"${PART_OPTS[$PART]}" "$PART" || true
-      log_message "$PART remounted with options: ${PART_OPTS[$PART]}"
-    fi
-  fi
-done
+# ########################################
+# # 1.1.2 Ensure mount options for partitions
+# ########################################
+# declare -A PART_OPTS=(
+#   ["/tmp"]="nodev,nosuid,noexec"
+#   ["/dev/shm"]="nodev,nosuid,noexec"
+#   ["/home"]="nodev"
+#   ["/var"]="nodev"
+#   ["/var/tmp"]="nodev,nosuid,noexec"
+#   ["/var/log"]="nodev"
+#   ["/var/log/audit"]="nodev"
+# )
+# log_message "Checking and advising for filesystem mount options..."
+# for PART in "${!PART_OPTS[@]}"; do
+#   if grep -E "\s$PART\s" /etc/fstab | grep -vq "${PART_OPTS[$PART]}"; then
+#     log_message "WARNING: $PART is not properly mounted with: ${PART_OPTS[$PART]}"
+#     log_message "Manual action required: Edit /etc/fstab and remount with correct options."
+#     if mountpoint -q "$PART"; then
+#       sudo mount -o remount,"${PART_OPTS[$PART]}" "$PART" || true
+#       log_message "$PART remounted with options: ${PART_OPTS[$PART]}"
+#     fi
+#   fi
+# done
 
-########################################
-# 1.2.1 Ensure package repositories and GPG keys are configured
-########################################
-log_message "Checking for unsigned APT repositories..."
-UNSIGNED=$(grep -r 'deb ' /etc/apt/sources.list /etc/apt/sources.list.d/ | grep -v 'signed-by')
-if [ -n "$UNSIGNED" ]; then
-  log_message "WARNING: Unsigned repositories found. Edit files to include signed-by options and proper GPG keys."
-fi
-log_message "Enforcing APT GPG signature checking..."
-sudo tee /etc/apt/apt.conf.d/99cis-verify-signatures >/dev/null <<EOF
-APT::Get::AllowUnauthenticated "false";
-EOF
+# ########################################
+# # 1.2.1 Ensure package repositories and GPG keys are configured
+# ########################################
+# log_message "Checking for unsigned APT repositories..."
+# UNSIGNED=$(grep -r 'deb ' /etc/apt/sources.list /etc/apt/sources.list.d/ | grep -v 'signed-by')
+# if [ -n "$UNSIGNED" ]; then
+#   log_message "WARNING: Unsigned repositories found. Edit files to include signed-by options and proper GPG keys."
+# fi
+# log_message "Enforcing APT GPG signature checking..."
+# sudo tee /etc/apt/apt.conf.d/99cis-verify-signatures >/dev/null <<EOF
+# APT::Get::AllowUnauthenticated "false";
+# EOF
 
-########################################
-# 1.4.1, 1.4.2 Bootloader password and config permissions
-########################################
-log_message "Checking for grub password..."
-GRUB_CFG="/boot/grub/grub.cfg"
-if ! grep -q "password_pbkdf2" $GRUB_CFG; then
-  log_message "No grub password set. To set one:"
-  log_message "Run: grub-mkpasswd-pbkdf2"
-  log_message "Then add to /etc/grub.d/40_custom: set superusers=\"root\" password_pbkdf2 root <your hash>"
-  log_message "Then run: sudo update-grub"
-fi
-log_message "Setting grub config permissions..."
-sudo chown root:root $GRUB_CFG
-sudo chmod 600 $GRUB_CFG
-sudo chmod -R go-rwx /etc/grub.d/
+# ########################################
+# # 1.4.1, 1.4.2 Bootloader password and config permissions
+# ########################################
+# log_message "Checking for grub password..."
+# GRUB_CFG="/boot/grub/grub.cfg"
+# if ! grep -q "password_pbkdf2" $GRUB_CFG; then
+#   log_message "No grub password set. To set one:"
+#   log_message "Run: grub-mkpasswd-pbkdf2"
+#   log_message "Then add to /etc/grub.d/40_custom: set superusers=\"root\" password_pbkdf2 root <your hash>"
+#   log_message "Then run: sudo update-grub"
+# fi
+# log_message "Setting grub config permissions..."
+# sudo chown root:root $GRUB_CFG
+# sudo chmod 600 $GRUB_CFG
+# sudo chmod -R go-rwx /etc/grub.d/
 
-########################################
-# 1.5 Process Hardening
-########################################
-log_message "Configuring process hardening sysctl values..."
-sudo tee /etc/sysctl.d/99-cis-hardening.conf >/dev/null <<EOF
-kernel.randomize_va_space=2
-kernel.core_pattern=|/bin/false
-fs.suid_dumpable=0
-kernel.yama.ptrace_scope=2
-EOF
-sudo sysctl --system
-echo "* hard core 0" | sudo tee -a /etc/security/limits.conf
-log_message "Disabling Apport (automatic error reporting)..."
-sudo systemctl disable apport.service 2>/dev/null || true
-sudo systemctl mask apport.service 2>/dev/null || true
-log_message "Ensuring prelink is not installed..."
-sudo apt-get purge -y prelink 2>/dev/null || true
+# ########################################
+# # 1.5 Process Hardening
+# ########################################
+# log_message "Configuring process hardening sysctl values..."
+# sudo tee /etc/sysctl.d/99-cis-hardening.conf >/dev/null <<EOF
+# kernel.randomize_va_space=2
+# kernel.core_pattern=|/bin/false
+# fs.suid_dumpable=0
+# kernel.yama.ptrace_scope=2
+# EOF
+# sudo sysctl --system
+# echo "* hard core 0" | sudo tee -a /etc/security/limits.conf
+# log_message "Disabling Apport (automatic error reporting)..."
+# sudo systemctl disable apport.service 2>/dev/null || true
+# sudo systemctl mask apport.service 2>/dev/null || true
+# log_message "Ensuring prelink is not installed..."
+# sudo apt-get purge -y prelink 2>/dev/null || true
 
-########################################
-# 1.6 Configure command line warning banners and permissions
-########################################
-LEGAL_BANNER="Authorized uses only. All activity may be monitored and reported."
-for FILE in /etc/motd /etc/issue /etc/issue.net; do
-  echo "$LEGAL_BANNER" | sudo tee $FILE >/dev/null
-  sudo chown root:root $FILE
-  sudo chmod 644 $FILE
-done
+# ########################################
+# # 1.6 Configure command line warning banners and permissions
+# ########################################
+# LEGAL_BANNER="Authorized uses only. All activity may be monitored and reported."
+# for FILE in /etc/motd /etc/issue /etc/issue.net; do
+#   echo "$LEGAL_BANNER" | sudo tee $FILE >/dev/null
+#   sudo chown root:root $FILE
+#   sudo chmod 644 $FILE
+# done
 
-########################################
-# 1.7 Cinnamon Desktop Environment Hardening
-########################################
-# if command -v gsettings >/dev/null; then
-#   log_message "Configuring Cinnamon Desktop Environment security settings..."
-#   gsettings set org.cinnamon.desktop.lockdown disable-user-list true
-#   gsettings set org.cinnamon.settings-daemon.plugins.power sleep-inactive-ac-timeout 900
-#   gsettings set org.cinnamon.settings-daemon.plugins.power sleep-inactive-ac-type 'suspend'
-#   gsettings set org.cinnamon.desktop.session idle-delay 900
-#   gsettings set org.cinnamon.desktop.media-handling autorun-never true
+# ########################################
+# # 1.7 Cinnamon Desktop Environment Hardening
+# ########################################
+# # if command -v gsettings >/dev/null; then
+# #   log_message "Configuring Cinnamon Desktop Environment security settings..."
+# #   gsettings set org.cinnamon.desktop.lockdown disable-user-list true
+# #   gsettings set org.cinnamon.settings-daemon.plugins.power sleep-inactive-ac-timeout 900
+# #   gsettings set org.cinnamon.settings-daemon.plugins.power sleep-inactive-ac-type 'suspend'
+# #   gsettings set org.cinnamon.desktop.session idle-delay 900
+# #   gsettings set org.cinnamon.desktop.media-handling autorun-never true
+# # fi
+
+# ########################################
+# # 2.1 Server Services
+# ########################################
+# log_message "Disabling unused server services according to CIS..."
+# SERVER_SERVICES=(
+#   autofs avahi-daemon isc-dhcp-server bind9 dnsmasq slapd dovecot nfs-kernel-server nis cups rpcbind rsync snmp squid apache2 nginx xinetd xserver-xorg
+# )
+# for SVC in "${SERVER_SERVICES[@]}"; do
+#   if systemctl list-unit-files | grep -q "^$SVC"; then
+#     if systemctl is-enabled --quiet "$SVC"; then
+#       log_message "Disabling $SVC..."
+#       sudo systemctl disable "$SVC" --now
+#     fi
+#     if dpkg -l | grep -qw "$SVC"; then
+#       log_message "Purging unused server package: $SVC"
+#       sudo apt-get purge -y "$SVC"
+#     fi
+#   fi
+# done
+
+# for SVC in vsftpd tftpd samba openssh-server; do
+#   if systemctl list-unit-files | grep -q "^$SVC"; then
+#     if systemctl is-enabled --quiet "$SVC"; then
+#       read -r -p "Do you want to disable $SVC? (y/n): " ans
+#       log_message "Prompted user to disable $SVC: $ans"
+#       if [[ "$ans" =~ ^[Yy]$ ]]; then
+#         sudo systemctl disable "$SVC" --now
+#         log_message "$SVC disabled."
+#       fi
+#     fi
+#     if dpkg -l | grep -qw "$SVC"; then
+#       read -r -p "Do you want to remove $SVC package? (y/n): " ans
+#       log_message "Prompted user to remove $SVC: $ans"
+#       if [[ "$ans" =~ ^[Yy]$ ]]; then
+#         sudo apt-get purge -y "$SVC"
+#         log_message "$SVC package removed."
+#       fi
+#     fi
+#   fi
+# done
+
+# ########################################
+# # 2.1.2 Mail Transfer Agent - local only
+# ########################################
+# if [ -f /etc/postfix/main.cf ]; then
+#   log_message "Configuring Postfix for local-only mode..."
+#   sudo sed -i 's/^inet_interfaces = .*/inet_interfaces = loopback-only/' /etc/postfix/main.cf || \
+#   echo "inet_interfaces = loopback-only" | sudo tee -a /etc/postfix/main.cf
+#   sudo systemctl restart postfix
+# fi
+# if [ -f /etc/exim4/update-exim4.conf.conf ]; then
+#   log_message "Configuring Exim for local-only mode..."
+#   sudo sed -i "s/^dc_local_interfaces=.*/dc_local_interfaces='127.0.0.1'/" /etc/exim4/update-exim4.conf.conf
+#   sudo systemctl restart exim4
 # fi
 
-########################################
-# 2.1 Server Services
-########################################
-log_message "Disabling unused server services according to CIS..."
-SERVER_SERVICES=(
-  autofs avahi-daemon isc-dhcp-server bind9 dnsmasq slapd dovecot nfs-kernel-server nis cups rpcbind rsync snmp squid apache2 nginx xinetd xserver-xorg
-)
-for SVC in "${SERVER_SERVICES[@]}"; do
-  if systemctl list-unit-files | grep -q "^$SVC"; then
-    if systemctl is-enabled --quiet "$SVC"; then
-      log_message "Disabling $SVC..."
-      sudo systemctl disable "$SVC" --now
-    fi
-    if dpkg -l | grep -qw "$SVC"; then
-      log_message "Purging unused server package: $SVC"
-      sudo apt-get purge -y "$SVC"
-    fi
-  fi
-done
-
-for SVC in vsftpd tftpd samba openssh-server; do
-  if systemctl list-unit-files | grep -q "^$SVC"; then
-    if systemctl is-enabled --quiet "$SVC"; then
-      read -r -p "Do you want to disable $SVC? (y/n): " ans
-      log_message "Prompted user to disable $SVC: $ans"
-      if [[ "$ans" =~ ^[Yy]$ ]]; then
-        sudo systemctl disable "$SVC" --now
-        log_message "$SVC disabled."
-      fi
-    fi
-    if dpkg -l | grep -qw "$SVC"; then
-      read -r -p "Do you want to remove $SVC package? (y/n): " ans
-      log_message "Prompted user to remove $SVC: $ans"
-      if [[ "$ans" =~ ^[Yy]$ ]]; then
-        sudo apt-get purge -y "$SVC"
-        log_message "$SVC package removed."
-      fi
-    fi
-  fi
-done
-
-########################################
-# 2.1.2 Mail Transfer Agent - local only
-########################################
-if [ -f /etc/postfix/main.cf ]; then
-  log_message "Configuring Postfix for local-only mode..."
-  sudo sed -i 's/^inet_interfaces = .*/inet_interfaces = loopback-only/' /etc/postfix/main.cf || \
-  echo "inet_interfaces = loopback-only" | sudo tee -a /etc/postfix/main.cf
-  sudo systemctl restart postfix
-fi
-if [ -f /etc/exim4/update-exim4.conf.conf ]; then
-  log_message "Configuring Exim for local-only mode..."
-  sudo sed -i "s/^dc_local_interfaces=.*/dc_local_interfaces='127.0.0.1'/" /etc/exim4/update-exim4.conf.conf
-  sudo systemctl restart exim4
-fi
-
-########################################
-# 2.2 Client Services
-########################################
-CLIENT_PKGS=(nis rsh-client talk telnet ldap-utils)
-for PKG in "${CLIENT_PKGS[@]}"; do
-  if dpkg -l | grep -qw "$PKG"; then
-    log_message "Purging $PKG client package..."
-    sudo apt-get purge -y "$PKG"
-  fi
-done
-if dpkg -l | grep -qw ftp; then
-  read -r -p "Do you want to remove ftp client package? (y/n): " ans
-  log_message "Prompted user to remove ftp client: $ans"
-  if [[ "$ans" =~ ^[Yy]$ ]]; then
-    sudo apt-get purge -y ftp
-    log_message "ftp client package removed."
-  fi
-fi
+# ########################################
+# # 2.2 Client Services
+# ########################################
+# CLIENT_PKGS=(nis rsh-client talk telnet ldap-utils)
+# for PKG in "${CLIENT_PKGS[@]}"; do
+#   if dpkg -l | grep -qw "$PKG"; then
+#     log_message "Purging $PKG client package..."
+#     sudo apt-get purge -y "$PKG"
+#   fi
+# done
+# if dpkg -l | grep -qw ftp; then
+#   read -r -p "Do you want to remove ftp client package? (y/n): " ans
+#   log_message "Prompted user to remove ftp client: $ans"
+#   if [[ "$ans" =~ ^[Yy]$ ]]; then
+#     sudo apt-get purge -y ftp
+#     log_message "ftp client package removed."
+#   fi
+# fi
 
 ########################################
 # 2.3 Time Synchronization
