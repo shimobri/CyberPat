@@ -108,14 +108,14 @@ done
 ########################################
 # 1.7 Cinnamon Desktop Environment Hardening
 ########################################
-if command -v gsettings >/dev/null; then
-  log_message "Configuring Cinnamon Desktop Environment security settings..."
-  gsettings set org.cinnamon.desktop.lockdown disable-user-list true
-  gsettings set org.cinnamon.settings-daemon.plugins.power sleep-inactive-ac-timeout 900
-  gsettings set org.cinnamon.settings-daemon.plugins.power sleep-inactive-ac-type 'suspend'
-  gsettings set org.cinnamon.desktop.session idle-delay 900
-  gsettings set org.cinnamon.desktop.media-handling autorun-never true
-fi
+# if command -v gsettings >/dev/null; then
+#   log_message "Configuring Cinnamon Desktop Environment security settings..."
+#   gsettings set org.cinnamon.desktop.lockdown disable-user-list true
+#   gsettings set org.cinnamon.settings-daemon.plugins.power sleep-inactive-ac-timeout 900
+#   gsettings set org.cinnamon.settings-daemon.plugins.power sleep-inactive-ac-type 'suspend'
+#   gsettings set org.cinnamon.desktop.session idle-delay 900
+#   gsettings set org.cinnamon.desktop.media-handling autorun-never true
+# fi
 
 ########################################
 # 2.1 Server Services
