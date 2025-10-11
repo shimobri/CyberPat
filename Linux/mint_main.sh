@@ -12,6 +12,9 @@ log_message() {
     echo "$1" >> "$script_log.txt"
 }
 
+###################
+# # updates
+sudo apt update -y && sudo apt upgrade -y 
 # ########################################
 # # 1.1.1 Ensure unused filesystem kernel modules are not available
 # ########################################
@@ -407,7 +410,7 @@ sudo apt-get install -y libpam-modules libpam-pwquality
 sudo tee /etc/pam.d/common-auth >/dev/null <<EOL
 auth    required                        pam_tally2.so onerr=fail deny=5 unlock_time=900 even_deny_root_account
 auth    requisite                       pam_faillock.so audit deny=3 unlock_time=900 even_deny_root_account
-auth    [success=1 default=ignore]      pam_unix.so sha512 use_authtok
+auth    [success=1 default=ignore]      pam_unix.so sha512
 auth    requisite                       pam_deny.so
 auth    required                        pam_permit.so
 auth    optional                        pam_cap.so
@@ -415,8 +418,8 @@ EOL
 
 sudo tee /etc/pam.d/common-password >/dev/null <<EOL
 password requisite           pam_pwquality.so retry=3 minlen=12 difok=3 reject_username dcredit=-1 ucreddifok=3 reject_username/etcit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root dictcheck usercheck enforcing=1
-password requisite           pam_pwhistory.so remember=7 use_authtok enforce_for_root
-password [success=1 default=ignore] pam_unix.so sha512 use_authtok obscure try_first_pass shadow
+password requisite           pam_pwhistory.so remember=7 enforce_for_root
+password [success=1 default=ignore] pam_unix.so sha512 obscure try_first_pass shadow
 password required            pam_permit.so
 password requisite           pam_deny.so
 EOL
@@ -723,60 +726,60 @@ find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -print | tee -a "$script_l
 # 7.2 Local User and Group Setting
 ########################################
 
-log_message "7.2.1: Ensuring accounts use shadowed passwords..."
-awk -F: '($2 != "x") {print $1}' /etc/passwd | while read -r user; do
-    log_message "User $user does not use shadowed password"
-done
+# log_message "7.2.1: Ensuring accounts use shadowed passwords..."
+# awk -F: '($2 != "x") {print $1}' /etc/passwd | while read -r user; do
+#     log_message "User $user does not use shadowed password"
+# done
 
-log_message "7.2.2: Ensuring /etc/shadow password fields are not empty..."
-awk -F: '($2 == "" ) {print $1}' /etc/shadow | while read -r user; do
-    log_message "User $user has empty password field in /etc/shadow"
-done
+# log_message "7.2.2: Ensuring /etc/shadow password fields are not empty..."
+# awk -F: '($2 == "" ) {print $1}' /etc/shadow | while read -r user; do
+#     log_message "User $user has empty password field in /etc/shadow"
+# done
 
-log_message "7.2.3: Ensuring all groups in /etc/passwd exist in /etc/group..."
-awk -F: '{print $4}' /etc/passwd | while read -r group; do
-    if ! grep -q "^$group:" /etc/group; then
-        log_message "Group $group referenced in /etc/passwd does not exist in /etc/group"
-    fi
-done
+# log_message "7.2.3: Ensuring all groups in /etc/passwd exist in /etc/group..."
+# awk -F: '{print $4}' /etc/passwd | while read -r group; do
+#     if ! grep -q "^$group:" /etc/group; then
+#         log_message "Group $group referenced in /etc/passwd does not exist in /etc/group"
+#     fi
+# done
 
-log_message "7.2.4: Ensuring shadow group is empty..."
-if [ "$(awk -F: '/^shadow:/ {print $4}' /etc/group)" != "" ]; then
-    log_message "Shadow group is not empty"
-fi
+# log_message "7.2.4: Ensuring shadow group is empty..."
+# if [ "$(awk -F: '/^shadow:/ {print $4}' /etc/group)" != "" ]; then
+#     log_message "Shadow group is not empty"
+# fi
 
-log_message "7.2.5: Ensuring no duplicated UIDs, GIDs, usernames, groupnames..."
-awk -F: '{print $3}' /etc/passwd | sort | uniq -d | while read -r uid; do
-    log_message "Duplicate UID found: $uid"
-done
-awk -F: '{print $3}' /etc/group | sort | uniq -d | while read -r gid; do
-    log_message "Duplicate GID found: $gid"
-done
-awk -F: '{print $1}' /etc/passwd | sort | uniq -d | while read -r user; do
-    log_message "Duplicate username found: $user"
-done
-awk -F: '{print $1}' /etc/group | sort | uniq -d | while read -r group; do
-    log_message "Duplicate groupname found: $group"
-done
+# log_message "7.2.5: Ensuring no duplicated UIDs, GIDs, usernames, groupnames..."
+# awk -F: '{print $3}' /etc/passwd | sort | uniq -d | while read -r uid; do
+#     log_message "Duplicate UID found: $uid"
+# done
+# awk -F: '{print $3}' /etc/group | sort | uniq -d | while read -r gid; do
+#     log_message "Duplicate GID found: $gid"
+# done
+# awk -F: '{print $1}' /etc/passwd | sort | uniq -d | while read -r user; do
+#     log_message "Duplicate username found: $user"
+# done
+# awk -F: '{print $1}' /etc/group | sort | uniq -d | while read -r group; do
+#     log_message "Duplicate groupname found: $group"
+# done
 
-log_message "7.2.6: Ensuring interactive user home directories are configured..."
-awk -F: '($3 >= 1000 && $7 !~ /(nologin|false)/) {print $6}' /etc/passwd | while read -r home; do
-    if [ ! -d "$home" ]; then
-        log_message "Home directory $home does not exist"
-    else
-        sudo chmod 750 "$home"
-        sudo chown "$(basename "$home")":"$(basename "$home")" "$home"
-    fi
-done
+# log_message "7.2.6: Ensuring interactive user home directories are configured..."
+# awk -F: '($3 >= 1000 && $7 !~ /(nologin|false)/) {print $6}' /etc/passwd | while read -r home; do
+#     if [ ! -d "$home" ]; then
+#         log_message "Home directory $home does not exist"
+#     else
+#         sudo chmod 750 "$home"
+#         sudo chown "$(basename "$home")":"$(basename "$home")" "$home"
+#     fi
+# done
 
-log_message "7.2.7: Ensuring dot files access in home directories is configured..."
-awk -F: '($3 >= 1000 && $7 !~ /(nologin|false)/) {print $6}' /etc/passwd | while read -r home; do
-    if [ -d "$home" ]; then
-        find "$home" -maxdepth 1 -name ".*" -type f -exec chmod 600 {} \; -exec log_message "Secured dot file: {} in $home" \;
-    fi
-done
+# log_message "7.2.7: Ensuring dot files access in home directories is configured..."
+# awk -F: '($3 >= 1000 && $7 !~ /(nologin|false)/) {print $6}' /etc/passwd | while read -r home; do
+#     if [ -d "$home" ]; then
+#         find "$home" -maxdepth 1 -name ".*" -type f -exec chmod 600 {} \; -exec log_message "Secured dot file: {} in $home" \;
+#     fi
+# done
 
-log_message "CIS Linux Mint 22 Section 7 system maintenance hardening complete."
+# log_message "CIS Linux Mint 22 Section 7 system maintenance hardening complete."
 
 
 ########################################
