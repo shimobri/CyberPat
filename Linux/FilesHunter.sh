@@ -3,7 +3,7 @@
 # Purpose: Scan all user directories for non-work/game/media/archive file types on Mint/Ubuntu devices
 # Outputs a list of matches to /home/Desktop/NonworkFiles.txt
 
-OUTFILE="/home/Desktop/NonworkFiles.txt"
+OUTFILE="NonworkFiles.txt"
 sudo touch "$OUTFILE"
 
 
