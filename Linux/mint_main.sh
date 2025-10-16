@@ -396,10 +396,6 @@ if ! grep -q "^Defaults\s\+timestamp_timeout=" /etc/sudoers; then
   log_message "Set sudo timestamp_timeout to 5 minutes"
 fi
 
-sudo groupadd -f wheel
-sudo dpkg-statoverride --update --add root wheel 4750 /bin/su
-log_message "Restricted su command to wheel group"
-
 ########################################
 # 5.2 PAM Hardening
 ########################################
