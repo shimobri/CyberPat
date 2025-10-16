@@ -465,71 +465,50 @@ EOL
 # fi
 
 
-# sudo passwd -l -u root
-# sudo tee /etc/ssh/sshd_config >/dev/null <<EOF
-# Port 22
-# Protocol 2
-# PermitEmptyPasswords no
-# PermitRootLogin no
-# LoginGraceTime 120
-# StrictModes yes
-# RSAAuthentication yes
-# PubkeyAuthentication yes
-# HostbasedAuthentication no
-# PasswordAuthentication no
-# PermitUserEnvironment no
-# MaxAuthTries 4
-# AllowTcpForwarding no
-# X11Forwarding no
-# IgnoreRhosts yes
-# PermitTunnel no
-# AllowAgentForwarding no
-# Ciphers aes256-ctr,aes192-ctr,aes128-ctr
-# EOF
+sudo passwd -l -u root
+sudo tee /etc/ssh/sshd_config >/dev/null <<EOF
+Port 22
+Protocol 2
+PermitEmptyPasswords no
+PermitRootLogin no
+LoginGraceTime 120
+StrictModes yes
+RSAAuthentication yes
+PubkeyAuthentication yes
+HostbasedAuthentication no
+PasswordAuthentication no
+PermitUserEnvironment no
+MaxAuthTries 4
+AllowTcpForwarding no
+X11Forwarding no
+IgnoreRhosts yes
+PermitTunnel no
+AllowAgentForwarding no
+Ciphers aes256-ctr,aes192-ctr,aes128-ctr
+EOF
 
-# if [ -f /etc/ssh/ssh_config ]; then
-#     sudo tee -a /etc/ssh/ssh_config <<EOL
-# Host *
-#     Protocol 2
-#     ForwardAgent no
-#     ForwardX11 no
-#     RhostsRSAAuthentication no
-#     RSAAuthentication yes
-#     PasswordAuthentication no
-#     HostbasedAuthentication no
-#     GSSAPIAuthentication no
-#     GSSAPIDelegateCredentials no
-#     UseRoaming no
-#     BatchMode no
-#     CheckHostIP yes
-#     AddressFamily inet
-# EOL
-#     sudo chmod 600 /etc/ssh/ssh_config
-#     log_message "ssh_config configured"
-# fi
-# sudo chmod 600 /etc/ssh/sshd_config
-# log_message "sshd_config configured"
-
-    
-# ROOT_PATH=$(sudo -i env | grep "^PATH=")
-# IFS=':' read -ra DIRS <<< "${ROOT_PATH/PATH=/}"
-# for DIR in "${DIRS[@]}"; do
-#   if [ ! -d "$DIR" ] || [ "$(stat -c %U "$DIR")" != "root" ] || [ "$(stat -c %G "$DIR")" != "root" ] || [ "$(stat -c %a "$DIR")" -gt 755 ]; then
-#     log_message "WARNING: $DIR in root's PATH has improper ownership/permissions"
-#   fi
-# done
-
-# if ! grep -q "umask 027" /root/.profile; then
-#   echo "umask 027" | sudo tee -a /root/.profile
-# fi
-
-# awk -F: '($3 < 1000 && $1 != "root") {print $1}' /etc/passwd | while read -r user; do
-#   sudo usermod -s /usr/sbin/nologin "$user"
-# done
-
-# awk -F: '($7 == "/usr/sbin/nologin") {print $1}' /etc/passwd | while read -r user; do
-#   sudo usermod -L "$user"
-# done
+if [ -f /etc/ssh/ssh_config ]; then
+    sudo tee -a /etc/ssh/ssh_config <<EOL
+Host *
+    Protocol 2
+    ForwardAgent no
+    ForwardX11 no
+    RhostsRSAAuthentication no
+    RSAAuthentication yes
+    PasswordAuthentication no
+    HostbasedAuthentication no
+    GSSAPIAuthentication no
+    GSSAPIDelegateCredentials no
+    UseRoaming no
+    BatchMode no
+    CheckHostIP yes
+    AddressFamily inet
+EOL
+    sudo chmod 600 /etc/ssh/ssh_config
+    log_message "ssh_config configured"
+fi
+sudo chmod 600 /etc/ssh/sshd_config
+log_message "sshd_config configured"
 
 sudo sed -i '/nologin/d' /etc/shells
 
@@ -774,6 +753,30 @@ log_message "CIS Linux Mint 22 Section 6 logging, auditing, and integrity harden
 # done
 
 # log_message "CIS Linux Mint 22 Section 7 system maintenance hardening complete."
+
+########################################
+#7.n Stuff from 5.3
+########################################
+    
+# ROOT_PATH=$(sudo -i env | grep "^PATH=")
+# IFS=':' read -ra DIRS <<< "${ROOT_PATH/PATH=/}"
+# for DIR in "${DIRS[@]}"; do
+#   if [ ! -d "$DIR" ] || [ "$(stat -c %U "$DIR")" != "root" ] || [ "$(stat -c %G "$DIR")" != "root" ] || [ "$(stat -c %a "$DIR")" -gt 755 ]; then
+#     log_message "WARNING: $DIR in root's PATH has improper ownership/permissions"
+#   fi
+# done
+
+# if ! grep -q "umask 027" /root/.profile; then
+#   echo "umask 027" | sudo tee -a /root/.profile
+# fi
+
+# awk -F: '($3 < 1000 && $1 != "root") {print $1}' /etc/passwd | while read -r user; do
+#   sudo usermod -s /usr/sbin/nologin "$user"
+# done
+
+# awk -F: '($7 == "/usr/sbin/nologin") {print $1}' /etc/passwd | while read -r user; do
+#   sudo usermod -L "$user"
+# done
 
 
 ########################################
