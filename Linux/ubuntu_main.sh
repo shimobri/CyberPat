@@ -224,7 +224,6 @@ configure_firewall() {
 
 configure_pam() {
     cat > /etc/pam.d/common-auth <<'EOL'
-auth    required                        pam_tally2.so onerr=fail deny=5 unlock_time=900
 auth    requisite                       pam_faillock.so audit deny=3 unlock_time=900 even_deny_root_account
 auth    [success=1 default=ignore]      pam_unix.so
 auth    requisite                       pam_deny.so
