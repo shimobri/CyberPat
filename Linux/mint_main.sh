@@ -565,86 +565,86 @@ sudo chown -R root:root /var/log
 # 6.2 System Auditing
 ########################################
 
-log_message "Ensuring auditd package is installed..."
-sudo apt-get install -y auditd audispd-plugins
+# log_message "Ensuring auditd package is installed..."
+# sudo apt-get install -y auditd audispd-plugins
 
-log_message "Enabling and starting auditd service..."
-sudo systemctl enable auditd
-sudo systemctl start auditd
+# log_message "Enabling and starting auditd service..."
+# sudo systemctl enable auditd
+# sudo systemctl start auditd
 
-log_message "Ensuring audit for processes before auditd is enabled..."
-sudo sed -i '/^GRUB_CMDLINE_LINUX/ s/"$/ audit=1"/' /etc/default/grub
-sudo update-grub
+# log_message "Ensuring audit for processes before auditd is enabled..."
+# sudo sed -i '/^GRUB_CMDLINE_LINUX/ s/"$/ audit=1"/' /etc/default/grub
+# sudo update-grub
 
-log_message "Configuring audit_backlog_limit..."
-sudo sed -i '/^GRUB_CMDLINE_LINUX/ s/"$/ audit_backlog_limit=8192"/' /etc/default/grub
-sudo update-grub
+# log_message "Configuring audit_backlog_limit..."
+# sudo sed -i '/^GRUB_CMDLINE_LINUX/ s/"$/ audit_backlog_limit=8192"/' /etc/default/grub
+# sudo update-grub
 
-log_message "Configuring audit log storage and retention..."
-sudo sed -i '/^max_log_file =/d' /etc/audit/auditd.conf
-sudo sed -i '/^max_log_file_action =/d' /etc/audit/auditd.conf
-sudo sed -i '/^space_left_action =/d' /etc/audit/auditd.conf
-sudo sed -i '/^admin_space_left_action =/d' /etc/audit/auditd.conf
-sudo sed -i '/^action_mail_acct =/d' /etc/audit/auditd.conf
-echo "max_log_file = 50" | sudo tee -a /etc/audit/auditd.conf
-echo "max_log_file_action = HALT" | sudo tee -a /etc/audit/auditd.conf
-echo "space_left_action = email" | sudo tee -a /etc/audit/auditd.conf
-echo "admin_space_left_action = halt" | sudo tee -a /etc/audit/auditd.conf
-echo "action_mail_acct = root" | sudo tee -a /etc/audit/auditd.conf
+# log_message "Configuring audit log storage and retention..."
+# sudo sed -i '/^max_log_file =/d' /etc/audit/auditd.conf
+# sudo sed -i '/^max_log_file_action =/d' /etc/audit/auditd.conf
+# sudo sed -i '/^space_left_action =/d' /etc/audit/auditd.conf
+# sudo sed -i '/^admin_space_left_action =/d' /etc/audit/auditd.conf
+# sudo sed -i '/^action_mail_acct =/d' /etc/audit/auditd.conf
+# echo "max_log_file = 50" | sudo tee -a /etc/audit/auditd.conf
+# echo "max_log_file_action = HALT" | sudo tee -a /etc/audit/auditd.conf
+# echo "space_left_action = email" | sudo tee -a /etc/audit/auditd.conf
+# echo "admin_space_left_action = halt" | sudo tee -a /etc/audit/auditd.conf
+# echo "action_mail_acct = root" | sudo tee -a /etc/audit/auditd.conf
 
-log_message "Setting audit log file permissions..."
-sudo find /var/log/audit -type f -exec chmod 600 {} \;
-sudo find /var/log/audit -type d -exec chmod 700 {} \;
-sudo chown -R root:root /var/log/audit
+# log_message "Setting audit log file permissions..."
+# sudo find /var/log/audit -type f -exec chmod 600 {} \;
+# sudo find /var/log/audit -type d -exec chmod 700 {} \;
+# sudo chown -R root:root /var/log/audit
 
-log_message "Configuring audit rules..."
-sudo tee /etc/audit/rules.d/cis.rules >/dev/null <<'EOF'
-# Collect changes to sudoers
--w /etc/sudoers -p wa -k scope
--w /etc/sudoers.d/ -p wa -k scope
--a always,exit -F arch=b64 -S execve -C uid!=euid -k actions
--a always,exit -F arch=b32 -S execve -C uid!=euid -k actions
--w /var/log/sudo.log -p wa -k logins
--w /etc/adjtime -p wa -k time-change
--w /etc/passwd -p wa -k user-change
--w /etc/group -p wa -k group-change
--w /etc/shadow -p wa -k shadow-change
--w /etc/gshadow -p wa -k gshadow-change
--w /etc/audit/ -p wa -k auditconf
--a always,exit -F path=/usr/bin/sudo -F perm=x -k sudo
--a always,exit -F path=/bin/su -F perm=x -k su
--a always,exit -F arch=b64 -S open,openat,creat,truncate,ftruncate -F exit=-EACCES -k unsuccessful
--a always,exit -F arch=b32 -S open,openat,creat,truncate,ftruncate -F exit=-EACCES -k unsuccessful
--w /etc/passwd -p wa -k user-group
--w /etc/group -p wa -k user-group
--w /etc/shadow -p wa -k user-group
--w /etc/gshadow -p wa -k user-group
--a always,exit -F arch=b64 -S chmod,chown,fchmod,fchown -k perm-mod
--a always,exit -F arch=b32 -S chmod,chown,fchmod,fchown -k perm-mod
--a always,exit -F arch=b64 -S mount -k mount
--a always,exit -F arch=b32 -S mount -k mount
--w /var/run/utmp -p wa -k session
--w /var/log/wtmp -p wa -k session
--w /var/log/btmp -p wa -k session
--a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=4294967295 -k delete
--a always,exit -F arch=b32 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=4294967295 -k delete
--w /etc/selinux/ -p wa -k mac-policy
--a always,exit -F path=/usr/bin/chcon -F perm=x -k mac-mod
--a always,exit -F path=/usr/bin/setfacl -F perm=x -k mac-mod
--a always,exit -F path=/usr/bin/chacl -F perm=x -k mac-mod
--a always,exit -F path=/usr/sbin/usermod -F perm=x -k mac-mod
--w /sbin/insmod -p x -k modules
--w /sbin/rmmod -p x -k modules
--w /sbin/modprobe -p x -k modules
--e 2
-EOF
+# log_message "Configuring audit rules..."
+# sudo tee /etc/audit/rules.d/cis.rules >/dev/null <<'EOF'
+# # Collect changes to sudoers
+# -w /etc/sudoers -p wa -k scope
+# -w /etc/sudoers.d/ -p wa -k scope
+# -a always,exit -F arch=b64 -S execve -C uid!=euid -k actions
+# -a always,exit -F arch=b32 -S execve -C uid!=euid -k actions
+# -w /var/log/sudo.log -p wa -k logins
+# -w /etc/adjtime -p wa -k time-change
+# -w /etc/passwd -p wa -k user-change
+# -w /etc/group -p wa -k group-change
+# -w /etc/shadow -p wa -k shadow-change
+# -w /etc/gshadow -p wa -k gshadow-change
+# -w /etc/audit/ -p wa -k auditconf
+# -a always,exit -F path=/usr/bin/sudo -F perm=x -k sudo
+# -a always,exit -F path=/bin/su -F perm=x -k su
+# -a always,exit -F arch=b64 -S open,openat,creat,truncate,ftruncate -F exit=-EACCES -k unsuccessful
+# -a always,exit -F arch=b32 -S open,openat,creat,truncate,ftruncate -F exit=-EACCES -k unsuccessful
+# -w /etc/passwd -p wa -k user-group
+# -w /etc/group -p wa -k user-group
+# -w /etc/shadow -p wa -k user-group
+# -w /etc/gshadow -p wa -k user-group
+# -a always,exit -F arch=b64 -S chmod,chown,fchmod,fchown -k perm-mod
+# -a always,exit -F arch=b32 -S chmod,chown,fchmod,fchown -k perm-mod
+# -a always,exit -F arch=b64 -S mount -k mount
+# -a always,exit -F arch=b32 -S mount -k mount
+# -w /var/run/utmp -p wa -k session
+# -w /var/log/wtmp -p wa -k session
+# -w /var/log/btmp -p wa -k session
+# -a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=4294967295 -k delete
+# -a always,exit -F arch=b32 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=4294967295 -k delete
+# -w /etc/selinux/ -p wa -k mac-policy
+# -a always,exit -F path=/usr/bin/chcon -F perm=x -k mac-mod
+# -a always,exit -F path=/usr/bin/setfacl -F perm=x -k mac-mod
+# -a always,exit -F path=/usr/bin/chacl -F perm=x -k mac-mod
+# -a always,exit -F path=/usr/sbin/usermod -F perm=x -k mac-mod
+# -w /sbin/insmod -p x -k modules
+# -w /sbin/rmmod -p x -k modules
+# -w /sbin/modprobe -p x -k modules
+# -e 2
+# EOF
 
-sudo augenrules --load
-sudo systemctl restart auditd
+# sudo augenrules --load
+# sudo systemctl restart auditd
 
-if ! diff <(auditctl -l) <(cat /etc/audit/audit.rules); then
-  log_message "WARNING: Audit config mismatch"
-fi
+# if ! diff <(auditctl -l) <(cat /etc/audit/audit.rules); then
+#   log_message "WARNING: Audit config mismatch"
+# fi
 
 
 ########################################
