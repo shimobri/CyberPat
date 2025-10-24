@@ -14,7 +14,7 @@ log_message() {
 
 ###################
 # # updates
-sudo apt update -y && sudo apt upgrade -y 
+# sudo apt update -y && sudo apt upgrade -y 
 # ########################################
 # # 1.1.1 Ensure unused filesystem kernel modules are not available
 # ########################################
