@@ -22,7 +22,7 @@ EXTENSIONS=(
 # Build the find expression
 FIND_EXPR=""
 for ext in "${EXTENSIONS[@]}"; do
-    FIND_EXPR="$FIND_EXPR -iname '*.$ext' -o"
+    FIND_EXPR="$FIND_EXPR -iname '*.$ext' -o" | sudo tee -a NonworkFiles.txt
 done
 # Remove trailing '-o'
 FIND_EXPR="${FIND_EXPR::-3}"
