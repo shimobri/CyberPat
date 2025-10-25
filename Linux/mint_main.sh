@@ -463,8 +463,20 @@ EOL
 #   log_message "WARNING: More than one GID 0 group found: $ROOT_GIDS"
 # fi
 
+sudo tee /etc/login.defs >/dev/null <<EOF
+PASS_MAX_DAYS   15
+PASS_MIN_DAYS   7
+PASS_MIN_LEN    12
+PASS_WARN_AGE   7
+UID_MIN         1000
+UID_MAX         60000
+GID_MIN         1000
+GID_MAX         60000
+UMASK           027
+ENCRYPT_METHOD  SHA512
+EOF
 
-sudo passwd -l -u root
+sudo passwd -l root
 sudo tee /etc/ssh/sshd_config >/dev/null <<EOF
 Port 22
 Protocol 2
