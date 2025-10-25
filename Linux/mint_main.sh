@@ -336,15 +336,14 @@ fi
 log_message "Enabling and configuring ufw firewall to CIS highest standard..."
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
-sudo ufw allow 22/tcp
-sudo ufw limit 22/tcp
-sudo ufw allow 443/tcp
-sudo ufw deny 80/tcp
-sudo ufw deny 23/tcp
-sudo ufw deny 21/tcp
-sudo ufw deny 25/tcp
-sudo ufw deny 445/tcp
-sudo ufw deny 139/tcp
+sudo ufw allow 22
+sudo ufw allow 443
+sudo ufw deny 80
+sudo ufw deny 23
+sudo ufw deny 21
+sudo ufw deny 25
+sudo ufw deny 445
+sudo ufw deny 139
 sudo ufw logging high
 sudo ufw --force enable
 sudo systemctl enable ufw
@@ -403,7 +402,7 @@ fi
 sudo apt-get install -y libpam-modules libpam-pwquality
 
 sudo tee /etc/pam.d/common-auth >/dev/null <<EOL
-auth    requisite                       pam_faillock.so audit deny=3 unlock_time=900 even_deny_root_account
+auth    requisite                       pam_faillock.so audit deny=5 unlock_time=900 even_deny_root_account
 auth    [success=1 default=ignore]      pam_unix.so sha512
 auth    requisite                       pam_deny.so
 auth    required                        pam_permit.so
@@ -411,7 +410,7 @@ auth    optional                        pam_cap.so
 EOL
 
 sudo tee /etc/pam.d/common-password >/dev/null <<EOL
-password requisite           pam_pwquality.so retry=3 minlen=12 difok=3 reject_username dcredit=-1 ucreddifok=3 reject_username/etcit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root dictcheck usercheck enforcing=1
+password requisite           pam_pwquality.so retry=4 minlen=14 difok=3 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root
 password requisite           pam_pwhistory.so remember=7 enforce_for_root
 password [success=1 default=ignore] pam_unix.so sha512 obscure try_first_pass shadow
 password required            pam_permit.so
@@ -419,7 +418,7 @@ password requisite           pam_deny.so
 EOL
 
 sudo tee /etc/security/faillock.conf >/dev/null <<EOL
-deny = 3
+deny = 5
 fail_interval = 900
 unlock_time = 900
 even_deny_root
@@ -427,8 +426,8 @@ root_unlock_time = 900
 EOL
 
 sudo tee /etc/security/pwquality.conf >/dev/null <<EOL
-retry=3
-minlen=12
+retry=4
+minlen=14
 difok=3
 dcredit=-1
 ucredit=-1
