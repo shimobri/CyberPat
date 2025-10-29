@@ -21,7 +21,7 @@ EXTENSIONS=(
 
 # Build the find expression
 for ext in "${EXTENSIONS[@]}"; do
-    sudo find / -iname *.($ext) | sudo tee -a NonworkFiles.txt
+    sudo find / -iname *.$ext | sudo tee -a NonworkFiles.txt
 done
 
 
