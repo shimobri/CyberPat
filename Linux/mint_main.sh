@@ -320,14 +320,6 @@ sudo sysctl --system
 # ########################################
 log_message "CIS Section 4: Ensuring GUFW and UFW Firewall..."
 
-if ! dpkg -l | grep -qw gufw; then
-  log_message "Installing gufw package..."
-  sudo apt-get update
-  sudo apt-get install -y gufw
-else
-  log_message "gufw package already installed."
-fi
-
 if ! dpkg -l | grep -qw ufw; then
   log_message "Installing ufw firewall package..."
   sudo apt-get install -y ufw
