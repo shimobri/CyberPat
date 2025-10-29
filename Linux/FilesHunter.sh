@@ -20,12 +20,10 @@ EXTENSIONS=(
 )
 
 # Build the find expression
-FIND_EXPR=""
 for ext in "${EXTENSIONS[@]}"; do
-    FIND_EXPR="$FIND_EXPR -iname '*.($ext)' -o" | sudo tee -a NonworkFiles.txt
+    sudo find / -iname *.($ext) | sudo tee -a NonworkFiles.txt
 done
-# Remove trailing '-o'
-FIND_EXPR="${FIND_EXPR::-3}"
+
 
 echo "Scanning for the following file types:" | sudo tee -a "$OUTFILE" > /dev/null
 printf ".%s " "${EXTENSIONS[@]}" | sudo tee -a "$OUTFILE" > /dev/null
