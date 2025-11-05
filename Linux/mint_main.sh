@@ -14,7 +14,7 @@ log_message() {
 
 ###################
 # # updates
-# sudo apt update -y && sudo apt upgrade -y 
+sudo apt update -y && sudo apt upgrade -y && sudo apt full-upgrade -y
 # ########################################
 # # 1.1.1 Ensure unused filesystem kernel modules are not available
 # ########################################
@@ -124,7 +124,7 @@ done
 # ########################################
 log_message "Disabling unused server services according to CIS..."
 SERVER_SERVICES=(
-  autofs avahi-daemon isc-dhcp-server bind9 dnsmasq slapd dovecot nfs-kernel-server nis cups rpcbind rsync snmp squid apache2 nginx xinetd xserver-xorg
+  autofs avahi-daemon isc-dhcp-server bind9 dnsmasq slapd dovecot nfs-kernel-server nis cups rpcbind rsync snmp nginx xinetd xserver-xorg
 )
 for SVC in "${SERVER_SERVICES[@]}"; do
   if systemctl list-unit-files | grep -q "^$SVC"; then
@@ -139,7 +139,7 @@ for SVC in "${SERVER_SERVICES[@]}"; do
   fi
 done
 
-for SVC in vsftpd tftpd samba openssh-server; do
+for SVC in apache2 squid vsftpd tftpd samba openssh-server; do
   if systemctl list-unit-files | grep -q "^$SVC"; then
     if systemctl is-enabled --quiet "$SVC"; then
       read -r -p "Do you want to disable $SVC? (y/n): " ans
@@ -185,14 +185,7 @@ for PKG in "${CLIENT_PKGS[@]}"; do
     sudo apt-get purge -y "$PKG"
   fi
 done
-if dpkg -l | grep -qw ftp; then
-  read -r -p "Do you want to remove ftp client package? (y/n): " ans
-  log_message "Prompted user to remove ftp client: $ans"
-  if [[ "$ans" =~ ^[Yy]$ ]]; then
-    sudo apt-get purge -y ftp
-    log_message "ftp client package removed."
-  fi
-fi
+
 
 ########################################
 # 2.3 Time Synchronization
@@ -326,6 +319,7 @@ if ! dpkg -l | grep -qw ufw; then
 fi
 
 log_message "Enabling and configuring ufw firewall to CIS highest standard..."
+sudo ufw enable --force
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow 22
@@ -337,7 +331,6 @@ sudo ufw deny 25
 sudo ufw deny 445
 sudo ufw deny 139
 sudo ufw logging high
-sudo ufw --force enable
 sudo systemctl enable ufw
 
 sudo touch /var/log/ufw.log
@@ -404,7 +397,7 @@ EOL
 sudo tee /etc/pam.d/common-password >/dev/null <<EOL
 password requisite           pam_pwquality.so retry=4 minlen=14 difok=3 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root
 password requisite           pam_pwhistory.so remember=7 enforce_for_root
-password [success=1 default=ignore] pam_unix.so sha512 obscure try_first_pass shadow
+password [success=1 default=ignore] pam_unix.so sha512 remember=3 obscure try_first_pass shadow yescrypt retry=4 minlen=14 difok=3 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root
 password required            pam_permit.so
 password requisite           pam_deny.so
 EOL
@@ -434,6 +427,19 @@ dictcheck=1
 usercheck=1
 enforcing=1
 EOL
+
+sudo touch /usr/share/pam-configs/faillock
+sudo tee /usr/share/pam-configs/faillock >/dev/null <<EOL
+Name: Lockout on failed logins
+Default: no
+Priority: 0 Auth-Type:
+Primary Auth:
+    [default=die]         pam_faillock.so authfail
+EOL
+
+sudo touch /usr/share/pam-configs/faillock_reset
+sudo tee /usr/share/pam-configs
+
 
 ########################################
 # 5.3 User Accounts and Environment
