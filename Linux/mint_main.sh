@@ -319,7 +319,7 @@ if ! dpkg -l | grep -qw ufw; then
 fi
 
 log_message "Enabling and configuring ufw firewall to CIS highest standard..."
-sudo ufw enable --force
+sudo ufw enable
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow 22
