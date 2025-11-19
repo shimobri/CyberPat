@@ -427,7 +427,7 @@ enforcing=1
 EOL
 
 sudo touch /usr/share/pam-configs/faillock
-sudo tee /usr/share/pam-configs/faillock >/dev/null <<EOL
+sudo tee "/usr/share/pam-configs/faillock >/dev/null <<EOL
 Name: Lockout on failed logins
 Default: no
 Priority: 0 Auth-Type:
@@ -436,7 +436,6 @@ Primary Auth:
 EOL
 
 sudo touch /usr/share/pam-configs/faillock_reset
-sudo tee /usr/share/pam-configs
 
 
 ########################################
