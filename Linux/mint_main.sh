@@ -330,8 +330,6 @@ sudo ufw deny 21
 sudo ufw deny 25
 sudo ufw deny 445
 sudo ufw deny 139
-sudo ufw logging high
-sudo systemctl enable ufw
 
 sudo touch /var/log/ufw.log
 sudo chown root:root /var/log/ufw.log
