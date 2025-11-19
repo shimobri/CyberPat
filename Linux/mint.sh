@@ -13,11 +13,11 @@ log_warning() {
 }
 
 ################# Updates ############################
-sudo apt update -y && sudo apt upgrade -y && sudo apt dist-upgrade -y && sudo apt full-upgrade -y &>> script_log.txt
+sudo apt update -y && sudo apt upgrade -y && sudo apt dist-upgrade -y && sudo apt full-upgrade -y | sudo tee -a script_log.txt
 log_message "APT Updated"
 
 ################## CIS 1.1.1 #########################
-KERNEL_FS_MODULES = (
+KERNEL_FS_MODULES=(
   cramfs freevxfs hfs hfsplus overlay squashfs udf usb-storage
 )
 log_message "CIS 1.1.1 Processing"
@@ -28,14 +28,14 @@ for MOD in "${KERNEL_FS_MODULES[@]}"; do
 done
 
 ############## CIS 1.1.2 ###########################
-declare -A PART_OPTS = (
-  ["/tmp"] = "nodev,nosuid,noexec"
-  ["/dev/shm"] = "nodev,nosuid,noexec"
-  ["/home"] = "nodev"
-  ["/var"] = "nodev"
-  ["/var/tmp"] = "nodev,nosuid,noexec"
-  ["/var/log"] = "nodev"
-  ["/var/log/audit"] = "nodev"  
+declare -A PART_OPTS=(
+  ["/tmp"]="nodev,nosuid,noexec"
+  ["/dev/shm"]="nodev,nosuid,noexec"
+  ["/home"]="nodev"
+  ["/var"]="nodev"
+  ["/var/tmp"]="nodev,nosuid,noexec"
+  ["/var/log"]="nodev"
+  ["/var/log/audit"]="nodev"  
 )
 log_message "CIS 1.1.2 Processing"
 for PART in "${!PART_OPTS[@]}"; do
@@ -50,8 +50,8 @@ done
 
 ################# CIS 1.2.1 #######################
 log_message "CIS 1.2.1 Processing"
-UNSIGNED = $(grep -r 'deb ' /etc/apt/sources.list /etc/apt/sources.list.d/ | grep -v 'signed-by')
-if [-n "$UNSIGNED" ]; then
+UNSIGNED=$(grep -r 'deb ' /etc/apt/sources.list /etc/apt/sources.list.d/ | grep -v 'signed-by')
+if [ -n "$UNSIGNED" ]; then
   log_warning "Unsigned repo founded for /etc/apt"
 fi
 sudo tee /etc/apt/apt.conf.d/99cis-verify-signatures >/dev/null <<EOF
@@ -60,7 +60,7 @@ EOF
 
 ################## CIS 1.4.1/2 ###################
 log_message "CIS 1.4.1 & 1.4.2 Processing"
-GRUB_CFG = "/boot/grub/grub.cfg"
+GRUB_CFG="/boot/grub/grub.cfg"
 if ! grep -q "password_pbkdf2" $GRUB_CFG; then
   log_warning "grub passwd missing, run `grub-mkpasswd-pbkdf2`, then add to /etc/grub.d/40_custom >> set superusers=\"root\" password_pbkdf2 root <ur hash>, then run `sudo update-grub`"
 fi
@@ -545,7 +545,7 @@ find / -xdev -type f -perm -0002 -exec chmod o-w {} \; -exec log_message "Remove
 find / -xdev -type d -perm -0002 -exec chmod o-w {} \; -exec log_message "Removed world-writable from dir: {}" \;
 
 log_message "7.1.3: Checking for files/directories without owner/group..."
-find / -xdev \( -nouser -o -nogroup \) -print | tee -a "$script_log.txt"
+find / -xdev \( -nouser -o -nogroup \) -print | sudo tee -a script_log.txt
 find / -xdev \( -nouser -o -nogroup \) -exec chown root:root {} \; -exec log_message "Fixed owner/group for: {}" \;
 
 log_message "7.1.4: Reviewing SUID and SGID files..."
