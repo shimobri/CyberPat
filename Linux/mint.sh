@@ -218,7 +218,7 @@ done
 
 ######################### CIS 3.3 #############################
 log_message "CIS 3.3 Processing"
-sudo tee /etc/sysctl.d/99-cis-network.conf >/dev/null <<EOF
+sudo tee /etc/sysctl.conf >/dev/null <<EOF
 # 3.3.1 Disable IP forwarding and redirects
 net.ipv4.ip_forward=0
 net.ipv6.conf.all.forwarding=0
@@ -408,7 +408,7 @@ fi
 sudo tee /etc/login.defs >/dev/null <<EOF
 PASS_MAX_DAYS   15
 PASS_MIN_DAYS   7
-PASS_MIN_LEN    12
+PASS_MIN_LEN    14
 PASS_WARN_AGE   7
 UID_MIN         1000
 UID_MAX         60000
@@ -623,3 +623,6 @@ chmod 644 /etc/hosts
 chmod 644 /etc/host.conf
 chmod 644 /etc/hosts.deny
 chmod 644 /etc/ufw/sysctl.conf
+chmod 644 /etc/shadow
+chmod 644 /etc/group
+chmod 644 /etc/passwd
