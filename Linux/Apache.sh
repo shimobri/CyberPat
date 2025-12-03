@@ -85,7 +85,7 @@ harden_apache_permissions() {
 
 # 3. Apache Access Control - CIS Benchmark 2.6.x
 configure_apache_access_control() {
-    sudo tee /etc/apache2/conf-available/cis_access_control.conf > /dev/null <<EOL
+    sudo tee /etc/apache2/apache.conf > /dev/null <<EOL
 <Directory />
     Require all denied
     AllowOverride None
@@ -104,17 +104,7 @@ configure_apache_access_control() {
 <FilesMatch "(^#.*#|\.(bak|config|dist|fla|inc|ini|log|psd|sh|sql|swp|tgz|tpl|yml|old|orig|save|swo|zip|php))$">
     Require all denied
 </FilesMatch>
-EOL
 
-    sudo a2enconf cis_access_control
-
-    sudo find /var/www -name ".htaccess" -exec rm -f {} \;
-    sudo find /var/www -name ".htpasswd" -exec rm -f {} \;
-}
-
-# 4. Minimize Feature, Content, Options - CIS Benchmark 2.7.x, 2.8.x, 2.9.x
-minimize_apache_features() {
-    sudo tee /etc/apache2/conf-available/cis_minimize_features.conf > /dev/null <<EOL
 <Directory /var/www/>
     Options -Indexes -Includes -ExecCGI -MultiViews -FollowSymLinks
     AllowOverride None
@@ -125,6 +115,14 @@ LimitRequestBody 1048576
 FileETag None
 EOL
 
+    sudo a2enconf cis_access_control
+
+    sudo find /var/www -name ".htaccess" -exec rm -f {} \;
+    sudo find /var/www -name ".htpasswd" -exec rm -f {} \;
+}
+
+# 4. Minimize Feature, Content, Options - CIS Benchmark 2.7.x, 2.8.x, 2.9.x
+minimize_apache_features() {
     sudo a2enconf cis_minimize_features
 
     sudo a2dismod cgi 2>/dev/null
