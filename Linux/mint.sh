@@ -1,7 +1,6 @@
 #!/bin/bash
 
 
-set -euo pipefall
 touch script_log.txt
 touch script_warning.txt
 
