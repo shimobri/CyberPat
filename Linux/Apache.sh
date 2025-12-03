@@ -85,10 +85,13 @@ harden_apache_permissions() {
 
 # 3. Apache Access Control - CIS Benchmark 2.6.x
 configure_apache_access_control() {
-    sudo tee /etc/apache2/apache.conf > /dev/null <<EOL
+    sudo tee /etc/apache2/apache2.conf > /dev/null <<EOL
 <Directory />
     Require all denied
     AllowOverride None
+    Deny from all
+    LimitRequestBody102400
+    Options -Indexes -Includes -FollowSymLinks
 </Directory>
 
 <Location /server-info>
@@ -111,7 +114,10 @@ configure_apache_access_control() {
 </Directory>
 
 TraceEnable Off
+ServerSignature Off
+ServerToken Prod
 LimitRequestBody 1048576
+Options -ExecCGI
 FileETag None
 EOL
 
