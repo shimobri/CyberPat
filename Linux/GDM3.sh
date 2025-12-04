@@ -20,12 +20,6 @@ EOL
     fi
 }
 
-# Function to configure sysctl for security
-configure_sysctl() {
-    sudo wget https://rentry.co/klaveritsysctl/raw -O /etc/sysctl.conf
-    sudo sysctl -p
-}
 
 # Main script execution
 configure_display_managers
-configure_sysctl
