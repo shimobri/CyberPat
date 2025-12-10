@@ -101,12 +101,6 @@ configure_apache_access_control() {
     Require local
 </Location>
 
-<FilesMatch "^\.ht">
-    Require all denied
-</FilesMatch>
-<FilesMatch "(^#.*#|\.(bak|config|dist|fla|inc|ini|log|psd|sh|sql|swp|tgz|tpl|yml|old|orig|save|swo|zip|php))$">
-    Require all denied
-</FilesMatch>
 
 <Directory /var/www/>
     Options -Indexes -Includes -ExecCGI -MultiViews -FollowSymLinks
