@@ -848,3 +848,29 @@ chmod 644 /etc/ufw/sysctl.conf
 chmod 644 /etc/shadow
 chmod 644 /etc/group
 chmod 644 /etc/passwd
+
+##############################3 Auditd ##############################3
+log_message "Ensuring auditd package is installed..."
+sudo apt-get install -y auditd audispd-plugins
+
+log_message "Enabling and starting auditd service..."
+sudo systemctl enable auditd
+sudo systemctl start auditd
+
+log_message "Configuring audit log storage and retention..."
+sudo sed -i '/^max_log_file =/d' /etc/audit/auditd.conf
+sudo sed -i '/^max_log_file_action =/d' /etc/audit/auditd.conf
+sudo sed -i '/^space_left_action =/d' /etc/audit/auditd.conf
+sudo sed -i '/^admin_space_left_action =/d' /etc/audit/auditd.conf
+sudo sed -i '/^action_mail_acct =/d' /etc/audit/auditd.conf
+echo "max_log_file = 50" | sudo tee -a /etc/audit/auditd.conf
+echo "max_log_file_action = HALT" | sudo tee -a /etc/audit/auditd.conf
+echo "space_left_action = email" | sudo tee -a /etc/audit/auditd.conf
+echo "admin_space_left_action = halt" | sudo tee -a /etc/audit/auditd.conf
+echo "action_mail_acct = root" | sudo tee -a /etc/audit/auditd.conf
+
+log_message "Setting audit log file permissions..."
+sudo find /var/log/audit -type f -exec chmod 600 {} \;
+sudo find /var/log/audit -type d -exec chmod 700 {} \;
+sudo chown -R root:root /var/log/audit
+
