@@ -1,9 +1,9 @@
 #!/bin/bash
 
 # Function to configure display managers
-configure_display_managers() {
-    if [ -f /etc/gdm3/custom.conf ]; then
-        sudo tee /etc/gdm3/custom.conf <<EOL
+
+if [ -f /etc/gdm3/custom.conf ]; then
+    sudo tee /etc/gdm3/custom.conf <<EOL
 [security]
 DisallowTCP=true
 AllowRoot=false
@@ -17,10 +17,10 @@ Enable=false
 IncludeAll=true
 Browser=true
 EOL
-    fi
+fi
 
-    if [ -f /etc/gdm3/greeter.dconf-defaults ]; then
-        sudo tee /etc/gdm3/greeter.dconf-defaults <<EOL
+if [ -f /etc/gdm3/greeter.dconf-defaults ]; then
+    sudo tee /etc/gdm3/greeter.dconf-defaults <<EOL
 [org/gnome/login-screen]
 disable-user-list=true
 
@@ -28,9 +28,7 @@ disable-user-list=true
 sleep-inactive-ac-timeout=1200
 sleep-inactive-ac-type='suspend'
 EOL
-
-}
-
+fi
 
 # Main script execution
-configure_display_managers
+configure_display_manag
