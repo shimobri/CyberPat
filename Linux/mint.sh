@@ -1,7 +1,5 @@
 #!/bin/bash
 
-sudo su
-
 touch script_log.txt
 touch script_warning.txt
 
