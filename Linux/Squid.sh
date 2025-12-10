@@ -3,10 +3,9 @@
 
 sudo tee /etc/squid/squid.conf > /dev/null <<EOL
 via off
-httpd_suppres
+httpd_suppress_version_string on
 
 http_access allow all
-http_access deny !Safe_ports
 http_access allow localhost manager
 http_access deny manager
 http_access allow localhost
