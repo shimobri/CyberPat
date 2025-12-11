@@ -90,7 +90,7 @@ configure_apache_access_control() {
     Require all denied
     AllowOverride None
     Deny from all
-    LimitRequestBody102400
+    LimitRequestBody 102400
     Options -Indexes -Includes -FollowSymLinks
 </Directory>
 
@@ -128,89 +128,6 @@ minimize_apache_features() {
     sudo a2dismod cgi 2>/dev/null
     sudo a2dismod cgid 2>/dev/null
     sudo a2dismod include 2>/dev/null
-}
-
-# 5. Operation, Logging, Maintenance, Monitoring - CIS Benchmark 2.10.x, 2.11.x, 2.12.x, 2.13.x
-configure_apache_logging_monitoring() {
-    sudo tee /etc/apache2/conf-available/cis_logging.conf > /dev/null <<EOL
-LogFormat "%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined
-CustomLog /var/log/apache2/access.log combined
-ErrorLog /var/log/apache2/error.log
-LogLevel warn
-EOL
-
-    sudo a2enconf cis_logging
-
-    sudo tee /etc/logrotate.d/apache2-cis > /dev/null <<EOL
-/var/log/apache2/*.log {
-    daily
-    missingok
-    rotate 14
-    compress
-    delaycompress
-    notifempty
-    create 640 root adm
-    sharedscripts
-    postrotate
-        if /etc/init.d/apache2 status > /dev/null ; then \\
-            /etc/init.d/apache2 reload > /dev/null; \\
-        fi;
-    endscript
-}
-EOL
-}
-
-# 6. Secure SSL/TLS Configuration - CIS Benchmark 2.14.x and 2.15.x
-configure_apache_ssl_tls() {
-    sudo tee /etc/apache2/conf-available/cis_ssl.conf > /dev/null <<EOL
-SSLProtocol all -SSLv2 -SSLv3 -TLSv1 -TLSv1.1
-SSLCipherSuite HIGH:!aNULL:!MD5:!3DES:!CAMELLIA:!RC4:!DSS:!RSA+3DES:!RSA+RC4
-SSLHonorCipherOrder on
-SSLOpenSSLConfCmd Curves secp384r1:X25519:secp521r1:prime256v1
-SSLOpenSSLConfCmd DHParameters "/etc/ssl/certs/dhparam.pem"
-SSLInsecureRenegotiation off
-Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-SSLUseStapling on
-SSLStaplingResponderTimeout 5
-SSLStaplingReturnResponderErrors off
-SSLStaplingCache shmcb:/var/run/apache2/stapling_cache(128000)
-SSLCompression off
-SSLSessionTickets off
-CustomLog /var/log/apache2/ssl_access.log combined
-ErrorLog /var/log/apache2/ssl_error.log
-EOL
-
-    sudo a2enconf cis_ssl
-
-    if [ ! -f /etc/ssl/certs/dhparam.pem ]; then
-        sudo openssl dhparam -out /etc/ssl/certs/dhparam.pem 4096
-        sudo chmod 644 /etc/ssl/certs/dhparam.pem
-        sudo chown root:root /etc/ssl/certs/dhparam.pem
-    fi
-}
-
-# 7. Prevent Information Leakage - CIS Benchmark 2.16.x, 2.17.x
-prevent_apache_information_leakage() {
-    sudo tee /etc/apache2/conf-available/cis_info_leakage.conf > /dev/null <<EOL
-ServerTokens Prod
-ServerSignature Off
-
-<Directory /var/www/>
-    Options -Indexes
-</Directory>
-
-FileETag None
-
-Header always unset X-Powered-By
-Header always unset X-AspNet-Version
-Header unset X-Powered-By
-
-<FilesMatch "^(\.git|\.svn|\.hg|\.bzr|composer\.json|composer\.lock|package\.json|package-lock\.json|yarn\.lock)$">
-    Require all denied
-</FilesMatch>
-EOL
-
-    sudo a2enconf cis_info_leakage
 }
 
 # 8. Denial of Service Mitigation - CIS Benchmark 2.18.x
@@ -322,9 +239,6 @@ EOL
     configure_apache_access_control
     minimize_apache_features
     configure_apache_logging_monitoring
-    configure_apache_ssl_tls
-    prevent_apache_information_leakage
-    configure_apache_dos_protection
     configure_apache_request_limits
     configure_selinux_apparmor_apache
 
