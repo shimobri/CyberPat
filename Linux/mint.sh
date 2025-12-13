@@ -57,14 +57,14 @@ APT::Get::AllowUnauthenticated "false";
 EOF
 
 ################## CIS 1.4.1/2 ###################
-log_message "CIS 1.4.1 & 1.4.2 Processing"
-GRUB_CFG="/boot/grub/grub.cfg"
-if ! grep -q "password_pbkdf2" $GRUB_CFG; then
-  log_warning "grub passwd missing, run $(grub-mkpasswd-pbkdf2), then add to /etc/grub.d/40_custom >> set superusers=\"root\" password_pbkdf2 root <ur hash>, then run $(sudo update-grub)"
-fi
-sudo chown root:root $GRUB_CFG
-sudo chmod 600 $GRUB_CFG
-sudo chmod -R go-rwx /etc/grub.d/
+# log_message "CIS 1.4.1 & 1.4.2 Processing"
+# GRUB_CFG="/boot/grub/grub.cfg"
+# if ! grep -q "password_pbkdf2" $GRUB_CFG; then
+#   log_warning "grub passwd missing, run $(grub-mkpasswd-pbkdf2), then add to /etc/grub.d/40_custom >> set superusers=\"root\" password_pbkdf2 root <ur hash>, then run $(sudo update-grub)"
+# fi
+# sudo chown root:root $GRUB_CFG
+# sudo chmod 600 $GRUB_CFG
+# sudo chmod -R go-rwx /etc/grub.d/
 
 ##################### CIS 1.5 ########################
 log_message "CIS 1.5 Processing"
