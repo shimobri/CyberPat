@@ -3,7 +3,7 @@
 # Function to configure display managers
 configure_display_managers() {
     if [ -f /etc/lightdm/lightdm.conf ]; then
-        sudo tee /etc/lightdm/lightdm.conf <<EOL
+        tee /etc/lightdm/lightdm.conf <<EOL
 [Seat:*]
 greeter-session=lightdm-gtk-greeter
 user-session=default
