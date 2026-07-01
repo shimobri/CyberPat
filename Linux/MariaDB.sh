@@ -1,179 +1,126 @@
 #!/bin/bash
 
-# CIS MariaDB 10.6 Benchmark Hardening Script (v2, original style)
-# Reference: https://github.com/shimobri/CyberPat/blob/main/CIS_MariaDB_10.6_Benchmark_v1.1.0.pdf
 
-# 1. Install MariaDB and Updates
+set -uo pipefail
+
+
+ROOT_PW="1q2w3e4r5t!Q@W#E\$R%T"
+
 sudo apt-get update
-sudo apt-get install mariadb-server -y
+sudo apt-get install -y mariadb-server
 sudo systemctl enable mariadb
 sudo systemctl start mariadb
-sudo apt-get upgrade mariadb-server -y
+sudo apt-get install --only-upgrade -y mariadb-server
 
-# 2. File Permissions & Ownership
-sudo chown root:root /etc/mysql/my.cnf
-sudo chmod 600 /etc/mysql/my.cnf
+# 2. File permissions & ownership
+sudo chown root:root /etc/mysql/my.cnf 2>/dev/null
+sudo chmod 600 /etc/mysql/my.cnf 2>/dev/null
 sudo chown -R mysql:mysql /var/lib/mysql
 sudo find /var/lib/mysql -type f -exec chmod 660 {} \;
 sudo find /var/lib/mysql -type d -exec chmod 770 {} \;
-sudo chown root:root /etc/mysql/debian.cnf
-sudo chmod 600 /etc/mysql/debian.cnf
+sudo chown root:root /etc/mysql/debian.cnf 2>/dev/null
+sudo chmod 600 /etc/mysql/debian.cnf 2>/dev/null
 
-# 3. Secure Installation (CIS 2.x, 3.x, 4.x)
-sudo mysql_secure_installation <<EOF
 
-y
-1q2w3e4r5t!Q@W#E$R%T
-1q2w3e4r5t!Q@W#E$R%T
-y
-y
-y
-y
-EOF
+sudo mysql -u root <<EOSQL
+DELETE FROM mysql.global_priv WHERE User='';
+DROP DATABASE IF EXISTS test;
+DELETE FROM mysql.db WHERE Db='test' OR Db LIKE 'test\\_%';
+FLUSH PRIVILEGES;
+EOSQL
 
-# 4. Configure /etc/mysql/my.cnf and /etc/mysql/mariadb.conf.d/50-server.cnf
-sudo tee /etc/mysql/my.cnf > /dev/null <<'EOL'
-[client]
-port=3306
-socket=/var/run/mysqld/mysqld.sock
 
-[mysqld_safe]
-socket=/var/run/mysqld/mysqld.sock
-nice=0
+sudo mkdir -p /etc/mysql/certs /var/lib/mysql-files
+sudo chmod 750 /var/lib/mysql-files
+sudo chown mysql:mysql /var/lib/mysql-files
 
-[mysqld]
-user=mysql
-port=3306
-bind-address=127.0.0.1
-socket=/var/run/mysqld/mysqld.sock
-pid-file=/var/run/mysqld/mysqld.pid
-datadir=/var/lib/mysql
-skip-symbolic-links
-skip-networking=0
-# CIS: Disable remote root login
-skip-name-resolve
-local-infile=0
-secure-file-priv=/
-symbolic-links=0
 
-# Logging
-log_error=/var/log/mysql/error.log
-log_warnings=2
-general_log=0
-slow_query_log=1
-slow_query_log_file=/var/log/mysql/mariadb-slow.log
-long_query_time=2
-
-# CIS: Limit connections
-max_connections=100
-max_user_connections=20
-max_connect_errors=10
-
-# Password Policies (CIS 5.x)
-plugin-load-add = cracklib_password_check.so
-validate_password_policy=STRONG
-validate_password_length=14
-
-# SSL/TLS
-ssl-ca=/etc/mysql/certs/ca.pem
-ssl-cert=/etc/mysql/certs/server-cert.pem
-ssl-key=/etc/mysql/certs/server-key.pem
-require_secure_transport=ON
-
-# CIS: Restrict SHOW DATABASES
-skip_show_database
-
-# Misc
-innodb_file_per_table=1
-EOL
-
-sudo tee /etc/mysql/mariadb.conf.d/50-server.cnf > /dev/null <<'EOL'
+sudo tee /etc/mysql/mariadb.conf.d/60-cis-hardening.cnf > /dev/null <<'EOL'
 [server]
-user = mysql
 bind-address = 127.0.0.1
 skip-symbolic-links
-local-infile=0
-symbolic-links=0
+local-infile = 0
 skip-name-resolve
+skip_show_database
+secure_file_priv = /var/lib/mysql-files
 
 # Logging
 log_error = /var/log/mysql/error.log
-general_log_file = /var/log/mysql/mariadb.log
-general_log = 0
 slow_query_log = 1
 slow_query_log_file = /var/log/mysql/mariadb-slow.log
 long_query_time = 2
+log_warnings = 2
+general_log = 0
 
-# Limit Connections
+# Connection limits
 max_connections = 100
 max_user_connections = 20
 max_connect_errors = 10
 
-# Password Policy
-plugin-load-add = cracklib_password_check.so
-validate_password_policy=STRONG
-validate_password_length=14
+# Password policy -- simple_password_check is built into MariaDB
+plugin_load_add = simple_password_check
+simple_password_check_minimal_length = 14
+simple_password_check_digits = 1
+simple_password_check_letters_same_case = 1
+simple_password_check_other_characters = 1
 
-# SSL/TLS
-ssl-ca=/etc/mysql/certs/ca.pem
-ssl-cert=/etc/mysql/certs/server-cert.pem
-ssl-key=/etc/mysql/certs/server-key.pem
-require_secure_transport=ON
+# TLS (cert files generated below)
+ssl_ca = /etc/mysql/certs/ca.pem
+ssl_cert = /etc/mysql/certs/server-cert.pem
+ssl_key = /etc/mysql/certs/server-key.pem
+require_secure_transport = ON
 
-# Restrict SHOW DATABASES
-skip_show_database
-
-innodb_file_per_table=1
+innodb_file_per_table = 1
 EOL
 
-# 5. Remove Anonymous Users & Test Database (CIS 4.x)
-sudo mysql -u root -e "DELETE FROM mysql.user WHERE User='';"
-sudo mysql -u root -e "DROP DATABASE IF EXISTS test;"
-sudo mysql -u root -e "DELETE FROM mysql.db WHERE Db='test' OR Db='test\\_%';"
-sudo mysql -u root -e "FLUSH PRIVILEGES;"
+# 5. TLS cert generation
+cd /etc/mysql/certs || exit 1
+if [ ! -f ca.pem ]; then
+    sudo openssl genrsa -out ca-key.pem 2048
+    sudo openssl req -new -x509 -nodes -days 3650 -key ca-key.pem -out ca.pem -subj "/C=US/ST=State/L=City/O=Org/CN=RootCA"
+    sudo openssl req -newkey rsa:2048 -days 3650 -nodes -keyout server-key.pem -out server-req.pem -subj "/C=US/ST=State/L=City/O=Org/CN=$(hostname)"
+    sudo openssl x509 -req -in server-req.pem -days 3650 -CA ca.pem -CAkey ca-key.pem -set_serial 01 -out server-cert.pem
+fi
+sudo chown mysql:mysql /etc/mysql/certs/*.pem
+sudo chmod 600 /etc/mysql/certs/*.pem
+cd - >/dev/null || exit 1
 
-# 6. Enforce Strong Root Password (replace 'strong_root_password' with your actual password)
-sudo mysql -u root -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('strong_root_password'); FLUSH PRIVILEGES;"
 
-# 7. Setup SSL/TLS for MariaDB (CIS 7.x)
-sudo mkdir -p /etc/mysql/certs
-cd /etc/mysql/certs
-sudo openssl genrsa 2048 > ca-key.pem
-sudo openssl req -new -x509 -nodes -days 3650 -key ca-key.pem -out ca.pem -subj "/C=US/ST=State/L=City/O=Org/CN=RootCA"
-sudo openssl req -newkey rsa:2048 -days 3650 -nodes -keyout server-key.pem -out server-req.pem -subj "/C=US/ST=State/L=City/O=Org/CN=$(hostname)"
-sudo openssl rsa -in server-key.pem -out server-key.pem
-sudo openssl x509 -req -in server-req.pem -days 3650 -CA ca.pem -CAkey ca-key.pem -set_serial 01 -out server-cert.pem
-sudo chown mysql:mysql *.pem
-sudo chmod 600 *.pem
+echo "Restarting MariaDB with new config..."
+if ! sudo systemctl restart mariadb; then
+    echo "[ERROR] MariaDB failed to restart -- check 'journalctl -u mariadb' and fix /etc/mysql/mariadb.conf.d/60-cis-hardening.cnf before continuing."
+    echo "[ERROR] Skipping password/user changes since the server isn't even up."
+    exit 1
+fi
 
-# 8. Restart MariaDB to apply all changes
-sudo systemctl restart mariadb
 
-# 9. Add-on: CIS Logging Configuration (DO NOT OVERWRITE)
-sudo tee -a /etc/mysql/conf.d/cis_logging.cnf > /dev/null <<'EOL'
+sudo mysql -u root -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '${ROOT_PW}'; FLUSH PRIVILEGES;"
 
-# CIS MariaDB 10.6 Benchmark Logging Add-on (APPENDED)
-[mysqld]
-# Error log (required by CIS)
-log_error = /var/log/mysql/error.log
 
-# Slow query log (required and enabled by CIS)
-slow_query_log = 1
-slow_query_log_file = /var/log/mysql/mariadb-slow.log
-long_query_time = 2
+sudo touch /var/log/mysql/error.log /var/log/mysql/mariadb-slow.log
+sudo chown mysql:adm /var/log/mysql/error.log /var/log/mysql/mariadb-slow.log
+sudo chmod 640 /var/log/mysql/error.log /var/log/mysql/mariadb-slow.log
 
-# General log (CIS: 0 for production, 1 for audit/troubleshooting)
-general_log = 0
-general_log_file = /var/log/mysql/mariadb.log
-
-# Additional logging security
-log_warnings = 2
-
+sudo tee /etc/logrotate.d/mariadb-cis > /dev/null <<'EOL'
+/var/log/mysql/*.log {
+    daily
+    missingok
+    rotate 7
+    compress
+    delaycompress
+    notifempty
+    create 640 mysql adm
+    sharedscripts
+    postrotate
+        test -x /usr/bin/mysqladmin || exit 0
+        if [ -f /var/run/mysqld/mysqld.pid ]; then
+            /usr/bin/mysqladmin flush-logs
+        fi
+    endscript
+}
 EOL
 
-# Secure log files as per CIS
-sudo touch /var/log/mysql/error.log /var/log/mysql/mariadb-slow.log /var/log/mysql/mariadb.log
-sudo chown mysql:adm /var/log/mysql/error.log /var/log/mysql/mariadb-slow.log /var/log/mysql/mariadb.log
-sudo chmod 640 /var/log/mysql/error.log /var/log/mysql/mariadb-slow.log /var/log/mysql/mariadb.log
-
-echo "MariaDB 10.6 has been hardened to the CIS Benchmark standard, and CIS logging configuration has been appended (no overwriting)."
+echo "================================================================"
+echo "MariaDB hardened to CIS Benchmark (10.6) standard."
+echo "NEW ROOT PASSWORD (save this now, it is shown only once): ${ROOT_PW}"
+echo "================================================================"
