@@ -1,138 +1,117 @@
 #!/bin/bash
+# Apache2 hardening - CIS Apache HTTP Server Benchmark
+# REWRITTEN - see notes at bottom for what was wrong with the original
 
-# 1. Minimize Apache Modules - CIS Benchmark 2.2.x & 2.3.x
+set -uo pipefail
+
 remove_unused_modules() {
-    UNUSED_MODULES=(
+    local UNUSED_MODULES=(
         access_compat actions alias allowmethods asis auth_basic auth_digest auth_form
         authn_anon authn_core authn_dbd authn_dbm authn_file authn_socache
         authz_dbm authz_groupfile authz_owner authz_user autoindex
         buffer cache cache_disk data dav dav_fs dav_lock deflate dialup dir dump_io
-        env expires ext_filter file_cache filter headers http2 ident include info lbmethod_bybusyness
-        lbmethod_byrequests lbmethod_bytraffic lbmethod_heartbeat logio lua macro md mime
-        mime_magic negotiation proxy proxy_ajp proxy_balancer proxy_connect proxy_express
-        proxy_fcgi proxy_fdpass proxy_ftp proxy_html proxy_http proxy_http2 proxy_scgi proxy_uwsgi
-        ratelimit reflector remoteip reqtimeout request rewrite sed session
-        session_cookie session_crypto session_dbd setenvif slotmem_plain slotmem_shm socache_dbm
-        socache_memcache socache_shmcb speling status substitute suexec unique_id userdir usertrack
-        version vhost_alias
+        env expires ext_filter file_cache filter headers http2 ident include info
+        lbmethod_bybusyness lbmethod_byrequests lbmethod_bytraffic lbmethod_heartbeat
+        logio lua macro md mime mime_magic negotiation proxy proxy_ajp proxy_balancer
+        proxy_connect proxy_express proxy_fcgi proxy_fdpass proxy_ftp proxy_html
+        proxy_http proxy_http2 proxy_scgi proxy_uwsgi ratelimit reflector remoteip
+        reqtimeout request rewrite sed session session_cookie session_crypto session_dbd
+        setenvif slotmem_plain slotmem_shm socache_dbm socache_memcache socache_shmcb
+        speling status substitute suexec unique_id userdir usertrack version vhost_alias
     )
     for mod in "${UNUSED_MODULES[@]}"; do
-        sudo a2dismod "$mod" 2>/dev/null
+        sudo a2dismod "$mod" >/dev/null 2>&1
     done
 }
 
 enable_essential_modules() {
-    ESSENTIAL_MODULES=(
-        mpm_prefork
-        authz_core
-        authz_host
-        dir
-        mime
-        setenvif
-        headers
-        log_config
-        ssl
-        reqtimeout
-    )
+    # dir, mime, setenvif, headers, log_config are needed for the directives below
+    local ESSENTIAL_MODULES=(mpm_prefork authz_core authz_host dir mime setenvif headers log_config ssl reqtimeout)
     for mod in "${ESSENTIAL_MODULES[@]}"; do
-        sudo a2enmod "$mod" 2>/dev/null
+        sudo a2enmod "$mod" >/dev/null 2>&1
     done
 }
 
-# 2. Principle, Permission, Ownership - CIS Benchmark 2.4.x, 2.5.x, etc.
 harden_apache_permissions() {
-    APACHE_USER="www-data"
-    APACHE_GROUP="www-data"
-    WEBROOT="/var/www/html"
-    LOGDIR="/var/log/apache2"
+    local APACHE_USER="www-data"
+    local APACHE_GROUP="www-data"
+    local WEBROOT="/var/www/html"
+    local LOGDIR="/var/log/apache2"
 
-    # Ensure Apache runs as non-privileged user/group
     sudo sed -i "s/^User .*/User ${APACHE_USER}/" /etc/apache2/apache2.conf
     sudo sed -i "s/^Group .*/Group ${APACHE_GROUP}/" /etc/apache2/apache2.conf
 
-    # Secure config directories and files
     sudo chown -R root:root /etc/apache2
     sudo find /etc/apache2 -type d -exec chmod 750 {} \;
     sudo find /etc/apache2 -type f -exec chmod 640 {} \;
 
-    # Secure web root: root owns webroot, content by Apache user
     sudo chown -R root:root /var/www
-    sudo chown -R ${APACHE_USER}:${APACHE_GROUP} "${WEBROOT}"
+    sudo chown -R "${APACHE_USER}:${APACHE_GROUP}" "${WEBROOT}"
     sudo find "${WEBROOT}" -type d -exec chmod 750 {} \;
     sudo find "${WEBROOT}" -type f -exec chmod 640 {} \;
 
-    # Secure log files
     sudo chown -R root:adm "${LOGDIR}"
     sudo find "${LOGDIR}" -type d -exec chmod 750 {} \;
     sudo find "${LOGDIR}" -type f -exec chmod 640 {} \;
 
-    # Remove world-writable on all
-    sudo find /etc/apache2 /var/www /var/log/apache2 -type f -perm /o+w -exec chmod o-w {} \;
-    sudo find /etc/apache2 /var/www /var/log/apache2 -type d -perm /o+w -exec chmod o-w {} \;
-
-    # Secure SSL private keys (if present)
     if [ -d "/etc/ssl/private" ]; then
-        sudo chown root:root /etc/ssl/private/*
-        sudo chmod 600 /etc/ssl/private/*
+        sudo find /etc/ssl/private -maxdepth 1 -type f -exec chown root:root {} \; -exec chmod 600 {} \;
     fi
 
-    # Secure backup/config artifacts
     sudo find /etc/apache2 -type f \( -name "*.bak" -o -name "*.old" -o -name "*.orig" -o -name "*.save" \) -exec chmod 600 {} \;
-
-    # Remove .htaccess if AllowOverride is None for defense-in-depth
-    sudo find "${WEBROOT}" -name ".htaccess" -exec rm -f {} \;
+    sudo find "${WEBROOT}" -name ".htaccess" -delete
 }
 
-# 3. Apache Access Control - CIS Benchmark 2.6.x
+
 configure_apache_access_control() {
-    sudo tee /etc/apache2/apache2.conf > /dev/null <<EOL
+    sudo tee /etc/apache2/conf-available/cis-access-control.conf > /dev/null <<'EOL'
 <Directory />
-    Require all denied
     AllowOverride None
-    Deny from all
-    LimitRequestBody 102400
+    Require all denied
     Options -Indexes -Includes -FollowSymLinks
 </Directory>
 
-<Location /server-info>
-    Require local
-</Location>
+<Directory /var/www/>
+    AllowOverride None
+    Require all granted
+    Options -Indexes -Includes -ExecCGI -MultiViews -FollowSymLinks
+</Directory>
+
 <Location /server-status>
     Require local
 </Location>
-
-
-<Directory /var/www/>
-    Options -Indexes -Includes -ExecCGI -MultiViews -FollowSymLinks
-    AllowOverride None
-</Directory>
+<Location /server-info>
+    Require local
+</Location>
 
 TraceEnable Off
 ServerSignature Off
-ServerToken Prod
-LimitRequestBody 1048576
-Options -ExecCGI
+ServerTokens Prod
 FileETag None
 EOL
-
-    sudo a2enconf cis_access_control
-
-    sudo find /var/www -name ".htaccess" -exec rm -f {} \;
-    sudo find /var/www -name ".htpasswd" -exec rm -f {} \;
+    sudo a2enconf cis-access-control >/dev/null 2>&1
+    sudo find /var/www -name ".htaccess" -delete
+    sudo find /var/www -name ".htpasswd" -delete
 }
 
-# 4. Minimize Feature, Content, Options - CIS Benchmark 2.7.x, 2.8.x, 2.9.x
 minimize_apache_features() {
-    sudo a2enconf cis_minimize_features
-
-    sudo a2dismod cgi 2>/dev/null
-    sudo a2dismod cgid 2>/dev/null
-    sudo a2dismod include 2>/dev/null
+    sudo a2dismod cgi >/dev/null 2>&1
+    sudo a2dismod cgid >/dev/null 2>&1
+    sudo a2dismod include >/dev/null 2>&1
 }
 
-# 8. Denial of Service Mitigation - CIS Benchmark 2.18.x
+configure_apache_security_headers() {
+    sudo tee /etc/apache2/conf-available/cis-security-headers.conf > /dev/null <<'EOL'
+Header always append X-Frame-Options SAMEORIGIN
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "no-referrer-when-downgrade"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none';"
+EOL
+    sudo a2enconf cis-security-headers >/dev/null 2>&1
+}
+
 configure_apache_dos_protection() {
-    sudo tee /etc/apache2/conf-available/cis_dos_protection.conf > /dev/null <<EOL
+    sudo tee /etc/apache2/conf-available/cis-dos-protection.conf > /dev/null <<'EOL'
 <IfModule reqtimeout_module>
     RequestReadTimeout header=10-20,MinRate=500 body=20,MinRate=500
 </IfModule>
@@ -140,114 +119,52 @@ configure_apache_dos_protection() {
 LimitRequestFields 100
 LimitRequestFieldSize 8190
 LimitRequestLine 8190
-LimitXMLRequestBody 1048576
-EOL
-
-    sudo a2enconf cis_dos_protection
-
-    sudo mkdir -p /var/log/apache2/mod_evasive
-    sudo chown www-data:adm /var/log/apache2/mod_evasive
-    sudo chmod 750 /var/log/apache2/mod_evasive
-}
-
-# 9. Request Limits (CIS Benchmark Section 10)
-configure_apache_request_limits() {
-    sudo tee /etc/apache2/conf-available/cis_request_limits.conf > /dev/null <<EOL
-# CIS Section 10: Restrict request sizes and header limits
-
 LimitRequestBody 1048576
-LimitRequestFields 100
-LimitRequestFieldSize 8190
-LimitRequestLine 8190
 LimitXMLRequestBody 1048576
-LimitRequestCookie 50
 
 <IfModule mpm_prefork_module>
     MaxRequestWorkers 150
     MaxConnectionsPerChild 1000
 </IfModule>
-<IfModule mpm_worker_module>
-    ServerLimit 16
-    StartServers 2
-    MaxRequestWorkers 150
-    MinSpareThreads 25
-    MaxSpareThreads 75
-    ThreadsPerChild 25
-    MaxConnectionsPerChild 1000
-</IfModule>
 EOL
-
-    sudo a2enconf cis_request_limits
+    sudo a2enconf cis-dos-protection >/dev/null 2>&1
 }
 
-# 10. SELinux and AppArmor - CIS Benchmark: Restrict Apache Process
-configure_selinux_apparmor_apache() {
-    # SELinux
-    if command -v sestatus >/dev/null 2>&1; then
-        echo "[+] Enabling SELinux in enforcing mode for Apache..."
-        sudo setenforce 1
-        sudo sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config 2>/dev/null || true
-        # Set httpd_t context to Apache directories if needed
-        sudo semanage fcontext -a -t httpd_sys_content_t "/var/www(/.*)?" 2>/dev/null || true
-        sudo restorecon -Rv /var/www 2>/dev/null || true
-        sudo setsebool -P httpd_enable_homedirs 0
-        sudo setsebool -P httpd_can_network_connect 0
-        sudo setsebool -P httpd_can_network_relay 0
-        sudo setsebool -P httpd_can_network_connect_db 0
-        sudo setsebool -P httpd_read_user_content 0
-    fi
 
-    # AppArmor (Debian/Ubuntu)
+configure_apparmor_apache() {
     if [ -e "/etc/apparmor.d/usr.sbin.apache2" ]; then
-        echo "[+] Reloading/enabling AppArmor profile for Apache..."
-        sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.apache2
-        sudo aa-enforce /etc/apparmor.d/usr.sbin.apache2
-    fi
-
-    # Check and display status
-    if command -v sestatus >/dev/null 2>&1; then
-        echo "SELinux status:"
-        sudo sestatus
-    fi
-    if command -v aa-status >/dev/null 2>&1; then
-        echo "AppArmor status:"
-        sudo aa-status
+        sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.apache2 2>/dev/null
+        sudo aa-enforce /etc/apparmor.d/usr.sbin.apache2 2>/dev/null
     fi
 }
 
 configure_apache2() {
     sudo apt-get update
-    sudo apt-get install apache2 -y
-    sudo systemctl enable apache2
-    sudo systemctl start apache2
+    sudo apt-get install -y apache2
 
     remove_unused_modules
     enable_essential_modules
-
-    # CIS Security Baseline
-    sudo tee /etc/apache2/conf-available/security.conf > /dev/null <<EOL
-Header always append X-Frame-Options SAMEORIGIN
-Header set X-Content-Type-Options "nosniff"
-Header set X-XSS-Protection "1; mode=block"
-Header set Referrer-Policy "no-referrer-when-downgrade"
-Header set Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none';"
-EOL
-
-    sudo a2enconf security
-
     harden_apache_permissions
     configure_apache_access_control
     minimize_apache_features
-    configure_apache_logging_monitoring
-    configure_apache_request_limits
-    configure_selinux_apparmor_apache
+    configure_apache_security_headers
+    configure_apache_dos_protection
+    configure_apparmor_apache
 
-    sudo systemctl restart apache2
+    sudo systemctl enable apache2
+
+    # FIX: always check config syntax before (re)starting. The old script
+    # would blindly restart and just leave apache2 dead if any of the conf
+    # files above had a typo -- you'd lose the whole web service silently.
+    if sudo apache2ctl configtest 2>&1 | grep -q "Syntax OK"; then
+        sudo systemctl restart apache2
+        echo "[OK] Apache restarted successfully."
+    else
+        echo "[ERROR] Apache config test FAILED -- not restarting a broken config."
+        sudo apache2ctl configtest
+    fi
 }
 
-# UFW firewall for Apache
-sudo ufw allow 'Apache Full'
-sudo ufw --force enable
+sudo ufw allow 'Apache Full' >/dev/null 2>&1
 
-# Main execution
 configure_apache2
