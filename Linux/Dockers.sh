@@ -1,5 +1,8 @@
 #!/bin/bash
-
+# CIS Docker Benchmark hardening
+# REWRITTEN - see notes at bottom. The original had a daemon.json key that
+# does not exist, which would have stopped the Docker daemon from starting
+# at all.
 
 set -uo pipefail
 
@@ -34,9 +37,11 @@ if [ ! -f /etc/apt/keyrings/docker.gpg ]; then
     curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
     sudo chmod a+r /etc/apt/keyrings/docker.gpg
 fi
+
+UBUNTU_CODENAME_FOR_DOCKER=$(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
 echo \
   "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
-  $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+  ${UBUNTU_CODENAME_FOR_DOCKER} stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
 sudo apt-get update
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io
@@ -68,6 +73,10 @@ EOL
 sudo chown root:root /etc/docker/daemon.json
 sudo chmod 644 /etc/docker/daemon.json
 
+# FIX: systemd override previously duplicated --userns-remap from
+# daemon.json (conflict, see above) and the seccomp custom profile is gone
+# (see above) -- this override now only sets things that AREN'T also in
+# daemon.json.
 sudo mkdir -p /etc/systemd/system/docker.service.d
 sudo tee /etc/systemd/system/docker.service.d/10-cis.conf > /dev/null <<'EOL'
 [Service]
@@ -80,7 +89,10 @@ EOL
 #############################################
 echo "--[ 4. Container images and build files ]--"
 echo "[MANUAL] Review Dockerfiles: use COPY not ADD, avoid unnecessary packages, only pull from trusted registries."
-
+# FIX: original just did `export DOCKER_CONTENT_TRUST=1` in the script's own
+# shell -- that variable dies the moment the script exits and does nothing
+# persistent. Put it where it actually sticks for future shells if you want
+# it enforced system-wide.
 if ! grep -q "DOCKER_CONTENT_TRUST" /etc/environment 2>/dev/null; then
     echo "DOCKER_CONTENT_TRUST=1" | sudo tee -a /etc/environment > /dev/null
 fi
@@ -117,7 +129,6 @@ if command -v docker >/dev/null && sudo docker info 2>/dev/null | grep -q 'Swarm
     echo "[MANUAL] Swarm is active -- ensure autolock is enabled and join tokens are rotated regularly."
 fi
 
-
 echo "--[ Applying changes ]--"
 sudo systemctl daemon-reload
 if sudo systemctl restart docker; then
@@ -129,4 +140,3 @@ else
 fi
 
 echo "CIS Docker benchmark hardening applied. Manual review still needed for Dockerfiles, run flags, and group membership."
-
