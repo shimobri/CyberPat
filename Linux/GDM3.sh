@@ -1,7 +1,9 @@
 #!/bin/bash
-
+# GDM3 display manager hardening
+# REWRITTEN - see notes at bottom
 
 set -uo pipefail
+
 
 if [ -f /etc/gdm3/custom.conf ]; then
     sudo cp /etc/gdm3/custom.conf "/etc/gdm3/custom.conf.bak.$(date +%F_%T)"
