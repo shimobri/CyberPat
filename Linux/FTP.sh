@@ -36,7 +36,6 @@ rsa_cert_file=/etc/ssl/certs/vsftpd.crt
 rsa_private_key_file=/etc/ssl/private/vsftpd.key
 ssl_ciphers=HIGH
 ssl_tlsv1_2=YES
-ssl_tlsv1_3=YES
 ssl_sslv2=NO
 ssl_sslv3=NO
 ssl_tlsv1=NO
@@ -46,10 +45,24 @@ force_local_logins_ssl=YES
 max_clients=10
 max_per_ip=3
 EOF
+
+    if dpkg --compare-versions "$(dpkg-query -W -f='${Version}' vsftpd 2>/dev/null)" ge "3.0.5" 2>/dev/null; then
+        echo "ssl_tlsv1_3=YES" | sudo tee -a /etc/vsftpd.conf > /dev/null
+    fi
+
     sudo touch /etc/vsftpd.user_list
     sudo chmod 600 /etc/vsftpd.conf
     sudo systemctl enable vsftpd
     sudo systemctl restart vsftpd
+
+
+    sleep 1
+    if sudo systemctl is-active --quiet vsftpd; then
+        echo "[OK] vsftpd restarted successfully."
+    else
+        echo "[ERROR] vsftpd failed to start. Config error, most likely:"
+        sudo journalctl -u vsftpd -n 15 --no-pager
+    fi
     echo "[NOTE] write_enable=NO means uploads are blocked. Flip to YES only if this image actually requires FTP uploads."
 }
 
@@ -62,7 +75,6 @@ harden_pureftpd() {
           -subj "/C=US/ST=State/L=City/O=Org/CN=$(hostname)"
     fi
     sudo chmod 600 /etc/ssl/private/pure-ftpd.pem
-
 
     sudo mkdir -p /etc/pure-ftpd/conf
     echo "no"  | sudo tee /etc/pure-ftpd/conf/AnonymousOnly > /dev/null
@@ -172,4 +184,3 @@ main() {
 }
 
 main
-
