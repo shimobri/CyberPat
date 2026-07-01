@@ -148,6 +148,37 @@ password    requisite            pam_deny.so
 password    requisite            pam_pwhistory.so remember=7 enforce_for_root
 EOL
 
+sudo tee /usr/share/pam-configs/faillock_notify <<EOL
+# /usr/share/pam-configs/my_faillock_notify
+Name: Notify of failed login attempts
+Default: no
+Priority: 1024
+Auth-Type: Primary
+Auth:
+    requisite   pam_faillock.so preauth
+EOL
+
+sudo tee /usr/share/pam-configs/my_faillock <<EOL
+# /usr/share/pam-configs/my_faillock
+Name: Enforce failed login attempt counter
+Default: no
+Priority: 0
+Auth-Type: Primary
+Auth:
+    [default=die]   pam_faillock.so authfail
+    sufficient  pam_faillock.so authsucc
+EOL
+
+sudo tee /usr/share/pam-configs/faillock_reset << EOL
+# /usr/share/pam-configs/faillock_reset
+Name: Reset faillock counter on success
+Default: no
+Priority: 10
+Auth-Type: Primary
+Auth:
+    sufficient   pam_faillock.so authsucc
+EOL
+
     sudo tee /etc/security/faillock.conf >/dev/null <<EOL
 deny = 5
 fail_interval = 900
