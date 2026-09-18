@@ -16,7 +16,7 @@ EXTENSIONS=(
     # Images
     jpg jpeg png gif webp bmp
     # Non-work docs/archives
-    epub mobi rar
+    epub mobi rar zip
 )
 
 # Build the find expression
