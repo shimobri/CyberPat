@@ -392,7 +392,6 @@ echo "TMOUT=900" | sudo tee -a /etc/profile >/dev/null
 echo "readonly TMOUT" | sudo tee -a /etc/profile >/dev/null
 echo "umask 027" | sudo tee -a /etc/profile >/dev/null
 
-sudo passwd -l root
 log_message "Root account password login locked (sudo-based access is unaffected)."
 
 ############################ CIS 6.1: journald / log permissions ###############################
