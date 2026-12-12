@@ -143,12 +143,19 @@ configure_apache2() {
     sudo apt-get install -y apache2
 
     remove_unused_modules
+    echo "stage 1"
     enable_essential_modules
+    echo "stage 2"
     harden_apache_permissions
+    echo "stage 3"
     configure_apache_access_control
+    echo "stage 4"
     minimize_apache_features
+    echo "stage 5"
     configure_apache_security_headers
+    echo "stage 6"
     configure_apache_dos_protection
+    echo "stage 7"
     configure_apparmor_apache
 
     sudo systemctl enable apache2
