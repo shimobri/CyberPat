@@ -73,7 +73,7 @@ sudo mintupdate-automation upgrade enable
 # 1.3
 sudo apt install apparmor apparmor-utils -y
 log_warning "App Armors coming up"
-if [[ -n grep "^\s*linux" /boot/grub/grub.cfg | grep -v "apparmor=1" && -n grep "^\s*linux" /boot/grub/grub.cfg | grep -v "security=apparmor"]]; then
+if -n grep "^\s*linux" /boot/grub/grub.cfg | grep -v "apparmor=1" && -n grep "^\s*linux" /boot/grub/grub.cfg | grep -v "security=apparmor"; then
   sudo cp /etc/default/grub /etc/default/grub.bak && \
   grep -q "apparmor=1" /etc/default/grub || sudo sed -i '/^\(GRUB_CMDLINE_LINUX="[^"]*\)"/\1 apparmor=1 security=apparmor"/' /etc/default/grub && \
   sudo sed -i 's/GRUB_CMDLINE_LINUX=" /GRUB_CMDLINE_LINUX="/' /etc/default/grub && \
@@ -88,7 +88,7 @@ if [ ! -f "$GRUB_CFG" ]; then
   log_warning "grub not found, refer to cis 1.4"
   exit 1
 fi
-if [[ grep -q "^set superusers" "$GRUB_CFG" && grep -q "^password_pbkdf2" "$GRUB_CFG" ]]; then
+if grep -q "^set superusers" "$GRUB_CFG" && grep -q "^password_pbkdf2" "$GRUB_CFG" ; then
   log_message "GRUB configured"
 else
   GRUB_USER="grubadmin"
@@ -263,5 +263,4 @@ wget -qO- https://raw.githubusercontent.com/klaver/sysctl/refs/heads/master/sysc
 sudo sysctl --system >/dev/null 2>&1
 
 log_message "Done with CIS section 3"
-
 
