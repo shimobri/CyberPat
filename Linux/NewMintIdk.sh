@@ -448,9 +448,8 @@ if sudo grep -q "nologin" "$file" 2>/dev/null; then
 fi
 
 for files in /etc/bashrc /etc/profile /etc/profile.d/*.sh; do
-    [ -f "$files"] || continue
     echo "TMOUT=900" | sudo tee -a "$files" >/dev/null
     echo "readonly TMOUT" | sudo tee -a "$files" >/dev/null
     echo "export TMOUT" | sudo tee -a "$files" >/dev/null
     echo "umask 027" | sudo tee -a "$files" >/dev/null
-
+done
