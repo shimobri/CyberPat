@@ -285,6 +285,7 @@ sudo ufw deny 23    # telnet
 sudo ufw deny 139   # netbios
 
 sudo ufw --force enable
+ufw logging on
 
 sudo touch /var/log/ufw.log
 sudo chown root:root /var/log/ufw.log
@@ -448,7 +449,7 @@ UMASK           027
 ENCRYPT_METHOD  SHA512
 EOF
 
-file="/etc/shell"
+file="/etc/shells"
 if sudo grep -q "nologin" "$file" 2>/dev/null; then
     sudo sed -i '/nologin/d' "$file"
 fi
