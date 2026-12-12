@@ -264,3 +264,193 @@ sudo sysctl --system >/dev/null 2>&1
 
 log_message "Done with CIS section 3"
 
+
+
+#4.1
+#basically firewall
+log_message "CIS 4.1 Processing"
+sudo apt-get install -y ufw
+
+sudo ufw --force enable
+sudo ufw default deny incoming
+sudo ufw default disabled routed
+sudo ufw default allow outgoing
+sudo ufw allow 22
+
+sudo ufw deny 23    # telnet
+sudo ufw deny 139   # netbios
+
+sudo touch /var/log/ufw.log
+sudo chown root:root /var/log/ufw.log
+sudo chmod 600 /var/log/ufw.log
+
+#5.1
+log_message "CIS 5.1"
+sudo apt install -y sudo
+sudo cp /etc/sudoers "/etc/sudoers.bak.$(date +%F_%T)"
+
+if ! grep -q "^Defaults\s\+use_pty" /etc/sudoers; then
+    echo "Defaults use_pty" | sudo tee -a /etc/sudoers >/dev/null
+fi
+if ! grep -q "^Defaults\s\+logfile=" /etc/sudoers; then
+    echo "Defaults logfile=\"/var/log/sudo.log\"" | sudo tee -a /etc/sudoers >/dev/null
+fi
+sudo touch /var/log/sudo.log
+sudo chown root:root /var/log/sudo.log
+sudo chmod 600 /var/log/sudo.log
+
+for file in /etc/sudoers /etc/sudoers.d/*; do
+    [ -f "$file" ] || continue
+    if sudo grep -q "!authenticate" "$file" 2>/dev/null; then
+        log_warning "Removing !authenticate from $file"
+        sudo sed -i '/!authenticate/d' "$file"
+    fi
+    if sudo grep -q "NOPASSWD" "$file" 2>/dev/null; then
+        log_warning "Removing NOPASSWD from $file"
+        sudo sed -i '/NOPASSWD/d' "$file"
+    fi
+done
+
+sudo sed -i '/timestamp_timeout/d' /etc/sudoers
+if ! grep -q "^Defaults\s\+timestamp_timeout=" /etc/sudoers; then
+    echo "Defaults timestamp_timeout=15" | sudo tee -a /etc/sudoers >/dev/null
+fi
+
+if sudo visudo -c >/dev/null 2>&1; then
+    log_message "sudoers syntax OK after edits."
+else
+    log_warning "sudoers file is BROKEN after edits -- restoring backup immediately."
+    sudo cp "$(ls -t /etc/sudoers.bak.* | head -1)" /etc/sudoers
+fi
+
+#5.2 aka PAM
+log_message "CIS 5.2"
+sudo apt-get install -y libpam-runtime libpam-modules libpam-pwquality
+
+sudo tee /etc/pam.d/common-auth >/dev/null <<EOL
+auth    requisite                       pam_faillock.so audit deny=5 unlock_time=900 even_deny_root_account
+auth    [success=1 default=ignore]      pam_unix.so sha512
+auth    requisite                       pam_deny.so
+auth    required                        pam_permit.so
+auth    optional                        pam_cap.so
+EOL
+
+sudo tee /etc/pam.d/common-password >/dev/null <<EOL
+password requisite           pam_pwquality.so retry=3 minlen=14 difok=3 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root
+password requisite           pam_pwhistory.so remember=24 enforce_for_root use_authtok
+password [success=1 default=ignore] pam_unix.so sha512 obscure try_first_pass use_authtok
+password required            pam_permit.so
+password requisite           pam_deny.so
+EOL
+
+sudo tee /usr/share/pam-configs/faillock <<EOL
+Name: Enable pam_faillock to deny access
+Default: yes
+Priority: 0
+Auth-Type: Primary
+Auth:
+    [default=die]            pam_faillock.so authfail
+EOL
+
+sudo tee /usr/share/pam-configs/faillock_notify <<EOL
+# /usr/share/pam-configs/my_faillock_notify
+Name: Notify of failed login attempts
+Default: yes
+Priority: 1024
+Auth-Type: Primary
+Auth:
+    requisite   pam_faillock.so preauth
+Account-Type: Primary
+Account:
+    required        pam_faillock.so
+EOL
+
+sudo tee /usr/share/pam-configs/pwquality <<EOL
+Name: Pwquality password strength checking
+Default: yes
+Priority: 1024
+Conflicts: cracklib
+Password-Type: Primary
+Password:
+    requisite            pam_pwquality.so retry=3
+EOL
+
+sudo tee /usr/share/pam-configs/pwhistory <<EOL
+Name: Pwhistory password history checking
+Default: yes
+Priority: 1024
+Password-Type: Primary
+Password:
+    requisite            pam_pwhistory.so remember=24 enforce_for_root use_authtok
+EOL
+
+pam-auth-update --enable unix
+pam-auth-update --enalbe faillock
+pam-auth-update --enable faillock_notify
+pam-auth-update --enable pwquality
+pam-auth-update --enable pwhistory
+
+sudo tee /etc/security/faillock.conf >/dev/null <<EOL
+deny = 5
+fail_interval = 900
+unlock_time = 900
+even_deny_root
+root_unlock_time = 900
+EOL
+
+sudo tee /etc/security/pwquality.conf >/dev/null <<EOL
+retry=3
+minlen=14
+difok=3
+dcredit=-1
+ucredit=-1
+lcredit=-1
+ocredit=-1
+minclass=3
+maxrepeat=2
+maxsequence=3
+gecoscheck
+enforce_for_root
+dictcheck=1
+usercheck=1
+enforcing=1
+EOL
+
+#5.3
+log_message "CIS 5.3"
+for user in $(awk -F: '($3 >= 1000 || $3 == 0) { print $1}' /etc/passwd); do
+    sudo chage --maxdays 15 --mindays 7 --warndays 7 --inactive 30 "$user" 2>/dev/null
+    log_message "Password aging policy applied to $user"
+done
+
+ROOT_UIDS=$(awk -F: '($3 == 0) { print $1 }' /etc/passwd)
+[ "$ROOT_UIDS" = "root" ] || log_warning "WARNING: more than one UID 0 account found: $ROOT_UIDS"
+
+ROOT_GIDS=$(awk -F: '($3 == 0) { print $1 }' /etc/group)
+[ "$ROOT_GIDS" = "root" ] || log_warning "WARNING: more than one GID 0 group found: $ROOT_GIDS"
+
+sudo tee /etc/login.defs >/dev/null <<EOF
+PASS_MAX_DAYS   15
+PASS_MIN_DAYS   7
+PASS_MIN_LEN    14
+PASS_WARN_AGE   7
+UID_MIN         1000
+UID_MAX         60000
+GID_MIN         1000
+GID_MAX         60000
+UMASK           027
+ENCRYPT_METHOD  SHA512
+EOF
+
+file="/etc/shell"
+if sudo grep -q "nologin" "$file" 2>/dev/null; then
+    sudo sed -i '/nologin/d' "$file"
+fi
+
+for files in /etc/bashrc /etc/profile /etc/profile.d/*.sh; do
+    [ -f "$files"] || continue
+    echo "TMOUT=900" | sudo tee -a "$files" >/dev/null
+    echo "readonly TMOUT" | sudo tee -a "$files" >/dev/null
+    echo "export TMOUT" | sudo tee -a "$files" >/dev/null
+    echo "umask 027" | sudo tee -a "$files" >/dev/null
+
