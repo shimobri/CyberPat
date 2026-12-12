@@ -73,7 +73,8 @@ sudo mintupdate-automation upgrade enable
 # 1.3
 sudo apt install apparmor apparmor-utils -y
 log_warning "App Armors coming up"
-if -n grep "^\s*linux" /boot/grub/grub.cfg | grep -v "apparmor=1" && -n grep "^\s*linux" /boot/grub/grub.cfg | grep -v "security=apparmor"; then
+if ! grep -q "apparmor=1" /boot/grub/grub.cfg || \
+   ! grep -q "security=apparmor" /boot/grub/grub.cfg; then
   sudo cp /etc/default/grub /etc/default/grub.bak && \
   grep -q "apparmor=1" /etc/default/grub || sudo sed -i '/^\(GRUB_CMDLINE_LINUX="[^"]*\)"/\1 apparmor=1 security=apparmor"/' /etc/default/grub && \
   sudo sed -i 's/GRUB_CMDLINE_LINUX=" /GRUB_CMDLINE_LINUX="/' /etc/default/grub && \
@@ -98,14 +99,19 @@ else
   HASH=$(printf "%s\n%s\n" "$GRUB_PASSWD" "$GRUB_PASSWD" | \
     grub-mkpasswd-pbkdf2 --iteration-count=600000 --salt=64 | \
     awk '/grub.pbkdf2/ {print $NF}')
+    
+  if [[ -z "$HASH" ]]; then
+        log_warning "GRUB password hash generation failed"
+        exit 1   
+  fi
 
   sudo tee -a /etc/grub.d/40_custom >/dev/null <<EOF
 set superusers="$GRUB_USER"
 password_pbkdf2 $GRUB_USER $HASH
 EOF
-  chmod 755 /etc/grub.d/40-custom
+  chmod 755 /etc/grub.d/40_custom
 fi
-update grub
+update-grub
 
 #1.5
 log_message "CIS 1.5 checkpoints"
@@ -154,7 +160,7 @@ for SVC in "${ALWAYS_DISABLE_SERVICES[@]}"; do
         fi
         if dpkg -l 2>/dev/null | grep -qw "$SVC"; then
             log_message "Purging unused server package: $SVC"
-            sudo apt-get purge --autoremove -y "$SVC"
+            sudo apt-get purge -y "$SVC"
         fi
     fi
 done
@@ -174,7 +180,7 @@ for SVC in apache2 nginx squid vsftpd pure-ftpd proftpd tftpd samba smbd openssh
             read -r -p "Do you want to remove the $SVC package? (y/n): " ans
             log_message "Prompted user to remove $SVC: $ans"
             if [[ "$ans" =~ ^[Yy]$ ]]; then
-                sudo apt-get purge --autoremove -y "$SVC"
+                sudo apt-get purge -y "$SVC"
                 log_message "$SVC package removed."
             fi
         fi
@@ -271,14 +277,14 @@ log_message "Done with CIS section 3"
 log_message "CIS 4.1 Processing"
 sudo apt-get install -y ufw
 
-sudo ufw --force enable
 sudo ufw default deny incoming
-sudo ufw default disabled routed
+sudo ufw default deny routed
 sudo ufw default allow outgoing
-sudo ufw allow 22
 
 sudo ufw deny 23    # telnet
 sudo ufw deny 139   # netbios
+
+sudo ufw --force enable
 
 sudo touch /var/log/ufw.log
 sudo chown root:root /var/log/ufw.log
@@ -327,21 +333,21 @@ fi
 log_message "CIS 5.2"
 sudo apt-get install -y libpam-runtime libpam-modules libpam-pwquality
 
-sudo tee /etc/pam.d/common-auth >/dev/null <<EOL
-auth    requisite                       pam_faillock.so audit deny=5 unlock_time=900 even_deny_root_account
-auth    [success=1 default=ignore]      pam_unix.so sha512
-auth    requisite                       pam_deny.so
-auth    required                        pam_permit.so
-auth    optional                        pam_cap.so
-EOL
+# sudo tee /etc/pam.d/common-auth >/dev/null <<EOL
+# auth    requisite                       pam_faillock.so audit deny=5 unlock_time=900 even_deny_root
+# auth    [success=1 default=ignore]      pam_unix.so sha512
+# auth    requisite                       pam_deny.so
+# auth    required                        pam_permit.so
+# auth    optional                        pam_cap.so
+# EOL
 
-sudo tee /etc/pam.d/common-password >/dev/null <<EOL
-password requisite           pam_pwquality.so retry=3 minlen=14 difok=3 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root
-password requisite           pam_pwhistory.so remember=24 enforce_for_root use_authtok
-password [success=1 default=ignore] pam_unix.so sha512 obscure try_first_pass use_authtok
-password required            pam_permit.so
-password requisite           pam_deny.so
-EOL
+# sudo tee /etc/pam.d/common-password >/dev/null <<EOL
+# password requisite           pam_pwquality.so retry=3 minlen=14 difok=3 dcredit=-1 ucredit=-1 lcredit=-1 ocredit=-1 minclass=3 maxrepeat=2 maxsequence=3 gecoscheck enforce_for_root
+# password requisite           pam_pwhistory.so remember=24 enforce_for_root use_authtok
+# password [success=1 default=ignore] pam_unix.so sha512 obscure try_first_pass use_authtok
+# password required            pam_permit.so
+# password requisite           pam_deny.so
+# EOL
 
 sudo tee /usr/share/pam-configs/faillock <<EOL
 Name: Enable pam_faillock to deny access
@@ -384,12 +390,6 @@ Password:
     requisite            pam_pwhistory.so remember=24 enforce_for_root use_authtok
 EOL
 
-pam-auth-update --enable unix
-pam-auth-update --enalbe faillock
-pam-auth-update --enable faillock_notify
-pam-auth-update --enable pwquality
-pam-auth-update --enable pwhistory
-
 sudo tee /etc/security/faillock.conf >/dev/null <<EOL
 deny = 5
 fail_interval = 900
@@ -415,6 +415,12 @@ dictcheck=1
 usercheck=1
 enforcing=1
 EOL
+
+pam-auth-update --enable unix
+pam-auth-update --enable faillock
+pam-auth-update --enable faillock_notify
+pam-auth-update --enable pwquality
+pam-auth-update --enable pwhistory
 
 #5.3
 log_message "CIS 5.3"
@@ -447,7 +453,7 @@ if sudo grep -q "nologin" "$file" 2>/dev/null; then
     sudo sed -i '/nologin/d' "$file"
 fi
 
-for files in /etc/bashrc /etc/profile /etc/profile.d/*.sh; do
+for files in /etc/bashrc /etc/profile /etc/bash.bashrc /etc/profile.d/*.sh; do
     echo "TMOUT=900" | sudo tee -a "$files" >/dev/null
     echo "readonly TMOUT" | sudo tee -a "$files" >/dev/null
     echo "export TMOUT" | sudo tee -a "$files" >/dev/null
